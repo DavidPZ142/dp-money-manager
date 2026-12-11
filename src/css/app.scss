@@ -1,1 +1,36 @@
-// app global css
+// Global design tokens and base styles for Money Manager
+:root {
+  --mm-bg: #f4f5f7;
+  --mm-surface: #ffffff;
+  --mm-ink: #18181b;
+  --mm-muted: #71717a;
+  --mm-border: #e7e7ea;
+  --mm-primary: #0f766e;
+  --mm-income: #15803d;
+  --mm-income-soft: #eaf7ee;
+  --mm-expense: #dc2626;
+  --mm-expense-soft: #fdecec;
+  --mm-radius: 20px;
+  --mm-radius-lg: 28px;
+  --mm-font-sans:
+    'Outfit', 'Satoshi', 'Segoe UI Variable', 'Segoe UI', system-ui,
+    -apple-system, sans-serif;
+  --mm-font-mono:
+    'JetBrains Mono', 'Cascadia Code', 'SFMono-Regular', Consolas, monospace;
+}
+
+body {
+  color: var(--mm-ink);
+  background: var(--mm-bg);
+  font-family: var(--mm-font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.q-page {
+  background: var(--mm-bg);
+}
+
+::selection {
+  background: rgba(15, 118, 110, 0.18);
+}

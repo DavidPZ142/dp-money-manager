@@ -1,4 +1,7 @@
-# Dp App (dp-money-manager)
+# Money Manager
+
+Personal finance app built with Quasar 2, Vue 3, and TypeScript. Data is kept
+in memory for the current session only.
 
 ## Install the dependencies
 

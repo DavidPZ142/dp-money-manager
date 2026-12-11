@@ -2,7 +2,7 @@
   "name": "dp-money-manager",
   "version": "0.0.1",
   "private": true,
-  "description": "A Quasar Project",
+  "description": "Personal finance app built with Quasar and Vue 3",
   "keywords": [
     "quasar",
     "quasar-app",
@@ -17,6 +17,7 @@
   "scripts": {
     "lint": "oxfmt && oxlint --fix",
     "lint:check": "oxfmt --check && oxlint",
+    "typecheck": "vue-tsc --noEmit",
     "dev": "quasar dev",
     "build": "quasar build",
     "postinstall": "quasar prepare --silent"
@@ -32,10 +33,12 @@
     "autoprefixer": "^10.4.27",
     "oxfmt": "^0.x",
     "oxlint": "^1.x",
-    "postcss": "^8.5.8"
+    "postcss": "^8.5.8",
+    "typescript": "^6.0.3",
+    "vue-tsc": "^3.4.1"
   },
   "engines": {
     "node": ">= 26 || ^24 || ^22.12"
   },
-  "productName": "Dp App"
+  "productName": "Money Manager"
 }
