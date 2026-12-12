@@ -1,7 +1,7 @@
-# Money Manager - Project guide for agents
+﻿# Money Manager - Project guide for agents
 
 > Last updated: 2026-12-11
-> Status: functional in-memory base, verified, no data persistence.
+> Status: functional local-first base, verified, with browser/device persistence.
 > Maintenance: whenever code, configuration, UI, behavior, or scope changes,
 > update this document in the same change.
 
@@ -9,10 +9,12 @@
 
 Money Manager is a mobile-first personal finance app built with Quasar 2, Vue 3
 (`<script setup lang="ts">`), TypeScript, and Vite. It lets users review total
-income, total expenses, and balance, add transactions, and delete them.
+income, total expenses, and balance, add categorized transactions, create new
+categories (with an icon), and delete transactions.
 
-All data lives **in memory** for the current browser session. There is no
-backend, authentication, database, or local persistence.
+Transactions and categories are stored locally in `localStorage` (browser and
+Capacitor WebView/APK) so data persists across reloads/restarts until browser or
+app storage is cleared. There is no backend, authentication, or remote sync.
 
 ## 2. Tech stack
 
@@ -32,19 +34,26 @@ Implemented and working:
 - Clean header with the `Money Manager` title.
 - Side drawer with navigation to `Overview`, `Income`, and `Expenses`.
 - Drawer navigation uses internal anchors with smooth scroll, not child routes.
-- Highlighted card with the **Total balance**.
+- Total balance card aligned with the same surface/border/icon system as other summary components.
 - Compact **Income** and **Expenses** cards with semantic colors.
 - Quick form to add income or expenses.
+- Modern date picker (Quasar QDate in a popup) compatible with browser, Android, and iOS/Capacitor.
+- Category selector filtered by transaction type (Income/Expense categories are separate).
+- **Add category** action in the drawer menu opens a dialog to create a category.
+- Category creation includes type selection, name, and a selectable SVG icon from an in-app icon catalog.
+- Category is required when adding a transaction.
 - Immediate reactive calculation of `totalIncome`, `totalExpenses`, and `balance`.
-- Recent transactions list with delete support.
-- Initial sample data.
+- Recent transactions list with category icon, category, date, type, and delete support.
+- Initial sample data (used when no valid local data exists).
+- Local persistence for categories and transactions in `localStorage`.
 - Currency and date formatting with `Intl` and the `en-US` locale.
 - Empty state for the list, add/remove transitions, and a balance micro-animation.
+- UI note indicating local data is erased if browser/app storage is cleared.
 - `ErrorNotFound` page kept for unknown routes.
 - Design tokens centralized in `src/css/app.scss`.
 - Unused Quasar template files have been removed.
 
-Verification passing:
+Verification expected to pass:
 
 ```bash
 npm run lint
@@ -58,7 +67,9 @@ npm run build
 src/
   App.vue
   boot/.gitkeep
+  composables/useCategoryDialog.ts
   composables/useMoneyManager.ts
+  constants/categoryIcons.ts
   css/app.scss
   css/quasar.variables.scss
   layouts/MainLayout.vue
@@ -76,28 +87,54 @@ and the default vertical logo no longer exist.
 ## 5. Architecture and data flow
 
 - `useMoneyManager.ts` keeps shared state at module level.
-- State includes `transactions`, plus computed `totalIncome`, `totalExpenses`,
-  and `balance`.
+- State includes `transactions`, `categories`, and computed `totalIncome`,
+  `totalExpenses`, and `balance`.
+- Categories are scoped by type (`income` or `expense`) and exposed as
+  `incomeCategories`, `expenseCategories`, and `getCategoriesByType(...)`.
+- `addCategory(name, type, icon)` normalizes names, prevents case-insensitive
+  duplicates within the same type, validates icon IDs, and persists the result.
+- Category SVG icons are defined in-app in `src/constants/categoryIcons.ts` (no
+  external icon fetch/package). Each category stores an `icon` id.
 - `totalIncome` is the sum of transactions with `type: 'income'`.
 - `totalExpenses` is the sum of transactions with `type: 'expense'`.
 - `balance` is `totalIncome - totalExpenses`.
 - Amounts are rounded to two decimals.
-- Transaction IDs are numeric and auto-incremental.
-- `addTransaction`, `addIncome`, `addExpense`, and `removeTransaction` are the
-  composable's public API.
-- `IndexPage.vue` consumes the composable and is the only place with form UI logic.
-- `MainLayout.vue` contains no business logic.
+- Transaction and category IDs are numeric and auto-incremental.
+- `addTransaction`, `addIncome`, `addExpense`, `removeTransaction`,
+  `addCategory`, and `getCategoriesByType` are the composable's public API.
+- `useCategoryDialog.ts` holds shared UI state for opening the category dialog from the drawer/menu.
+- `IndexPage.vue` consumes the composable and contains transaction form + category dialog UI logic.
+- `MainLayout.vue` contains navigation/UI shell logic and triggers the category dialog.
+
+### Persistence
+
+- Storage keys: `mm.categories.v1` and `mm.transactions.v1`.
+- On startup, stored JSON is loaded and validated.
+- If stored data is missing/invalid, defaults are seeded and saved.
+- Category/transaction records are normalized (including icon IDs) before use.
+- Changes to categories/transactions are saved automatically.
+- Storage read/write errors are handled safely (the app remains usable in memory).
+- Local data is device/browser specific and is erased if storage is cleared.
 
 ### Domain model
 
 ```ts
 type TransactionType = 'income' | 'expense'
 
+interface Category {
+  id: number
+  name: string
+  type: TransactionType
+  icon: string
+}
+
 interface Transaction {
   id: number
   title: string
   amount: number
   type: TransactionType
+  category: string
+  categoryIcon: string
   date: string // ISO: YYYY-MM-DD
 }
 ```
@@ -159,23 +196,28 @@ These requirements remain the source of truth for the current scope:
    - [x] Every change to code, configuration, UI, behavior, or scope must update
          this `AGENTS.md` in the same change.
 
+7. **UI component workflow**
+   - [x] Build/refactor UI components using the skill in `.agents/skills/` that
+         applies to the requested component task (confirm the exact skill name
+         when the request is ambiguous). Applied: `taste-design` for the
+         category selector/button/dialog UI pass.
+
 ## 8. What an agent can do
 
 Without extra confirmation, within the current scope:
 
 - Improve styling, spacing, accessibility, copy, and responsiveness.
-- Refactor UI while preserving the `useMoneyManager` API.
+- Refactor UI while preserving the `useMoneyManager` public API behavior.
 - Add form validation and visual feedback.
 - Add fields to the form if the type, composable, and UI are updated together.
 - Add new values derived from `transactions`.
 - Add tests if a test framework is introduced and configured.
 - Update this documentation and the verification commands.
-- Fix calculation, formatting, or interaction bugs.
+- Fix calculation, formatting, persistence, or interaction bugs.
 
 Changes that require explicit user confirmation:
 
-- Persistence with `localStorage`, IndexedDB, an API, or a database.
-- Authentication, multi-user support, accounts, or synchronization.
+- Backend/API, authentication, multi-user support, accounts, or synchronization.
 - New production dependencies.
 - Switching away from Quasar/Vue or to another UI kit.
 - Changing currency, locale, or the data model incompatibly.
@@ -183,12 +225,12 @@ Changes that require explicit user confirmation:
 
 ## 9. What an agent must not do
 
-- Do not add a backend, API, authentication, or persistence without an explicit request.
+- Do not add a backend, API, authentication, or remote sync without an explicit request.
 - Do not introduce Pinia, Vuex, Tailwind, shadcn/ui, or another design system.
 - Do not reintroduce template content, links, logos, or pages from Quasar.
 - Do not modify `.agents/skills/` or any skill resources.
 - Do not edit `node_modules/`, `.quasar/`, `dist/`, or generated files.
-- Do not remove or change `Transaction` semantics without updating consumers.
+- Do not remove or change `Transaction`/`Category` semantics without updating consumers.
 - Do not invent metrics, real financial data, or user information.
 - Do not change the ISO `YYYY-MM-DD` date format without migrating data and UI.
 - Do not run `git commit`, `git push`, or create PRs unless explicitly requested.
@@ -216,18 +258,21 @@ Changes that require explicit user confirmation:
 ### Design skills
 
 The project skills live in `.agents/skills/`, not `.opencode/skills/`.
-The visual reference applied is `taste-design`; `design-md` can be used to
-document the design system. Skills are read-only for product tasks.
+For UI component creation/refactor tasks, use the relevant component skill from
+`.agents/skills/` (this project includes `shadcn-ui`; confirm the intended one
+when multiple component skills could apply). The visual reference applied is
+`taste-design`; `design-md` can be used to document the design system. Skills
+are read-only for product tasks.
 
 ## 11. Technical debt and possible next steps
 
-- Define persistence: `localStorage` for personal use or a backend if required.
-- Add unit tests for the composable and form validations.
+- Add unit tests for the composable, category validation, and form validations.
 - Evaluate real routes for Income and Expenses if the drawer should filter views.
 - Allow choosing currency/locale instead of fixing `en-US` and `$`.
 - Convert router `.js` files to `.ts` for full consistency.
 - Visually adapt `ErrorNotFound.vue` to the current design system.
-- Add transaction editing or categories when scope requires it.
+- Add transaction editing, category management (rename/delete), or category colors when scope requires it.
+- Consider a migration strategy/version bump if persisted data schema changes.
 
 ## 12. Recent history
 
@@ -236,3 +281,14 @@ document the design system. Skills are read-only for product tasks.
   and default template cleanup.
 - 2026-12-11: Moved the whole project to English (UI, identifiers, docs, locale)
   and added the rules for English-only comments and keeping this document current.
+- 2026-12-11: Added category selection (separate for income/expense), category
+  creation from the form, required category validation, localStorage persistence
+  for categories/transactions, and a UI warning that clearing storage erases data.
+- 2026-12-11: Added an explicit "Add category" button/dialog, in-app SVG icon
+  catalog for categories, category icons in selector/list, and updated steering
+  to use `.agents/skills/` component skills for UI component work.
+- 2026-12-11: Replaced native date input with a Quasar popup date picker for
+  cross-platform consistency and aligned the Total balance card with the rest of
+  the component design system.
+- 2026-12-11: Moved "Add category" action to the drawer menu (shared dialog state)
+  and fixed outlined field borders so the date field no longer appears dashed.

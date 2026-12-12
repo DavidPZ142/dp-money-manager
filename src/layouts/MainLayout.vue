@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <q-layout view="lHh Lpr lFf">
     <q-header class="app-header">
       <q-toolbar class="app-toolbar">
@@ -56,11 +56,34 @@
               <q-item-label>{{ item.label }}</q-item-label>
             </q-item-section>
           </q-item>
+
+          <q-separator class="drawer-nav__separator" />
+
+          <q-item
+            clickable
+            class="drawer-nav__item drawer-nav__item--action"
+            @click="handleAddCategory"
+          >
+            <q-item-section avatar>
+              <q-icon name="add_circle_outline" size="20px" />
+            </q-item-section>
+            <q-item-section>
+              <q-item-label>Add category</q-item-label>
+              <q-item-label caption class="drawer-nav__caption">
+                Create an income or expense category
+              </q-item-label>
+            </q-item-section>
+          </q-item>
         </q-list>
 
         <div class="drawer-footer">
-          <q-icon name="memory" size="16px" />
-          <span>Data stored in memory</span>
+          <q-icon name="save" size="16px" />
+          <div class="drawer-footer__text">
+            <span class="drawer-footer__title">Saved on this device</span>
+            <span class="drawer-footer__note">
+              Local data. Clearing browser/app data will erase it.
+            </span>
+          </div>
         </div>
       </div>
     </q-drawer>
@@ -73,6 +96,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useCategoryDialog } from '@/composables/useCategoryDialog'
 
 interface NavItem {
   label: string
@@ -87,6 +111,7 @@ const navItems: NavItem[] = [
 ]
 
 const leftDrawerOpen = ref(false)
+const { openCategoryDialog } = useCategoryDialog()
 
 function toggleLeftDrawer() {
   leftDrawerOpen.value = !leftDrawerOpen.value
@@ -100,6 +125,11 @@ function goToSection(target: string) {
       .getElementById(target)
       ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   })
+}
+
+function handleAddCategory() {
+  leftDrawerOpen.value = false
+  openCategoryDialog('income')
 }
 </script>
 
@@ -219,14 +249,44 @@ function goToSection(target: string) {
   background: #f4f5f7;
 }
 
+.drawer-nav__separator {
+  margin: 10px 6px;
+  background: var(--mm-border);
+}
+
+.drawer-nav__item--action {
+  min-height: 54px;
+}
+
+.drawer-nav__caption {
+  margin-top: 2px;
+  color: var(--mm-muted);
+  font-size: 0.72rem;
+}
+
 .drawer-footer {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   margin-top: auto;
   padding: 16px 10px 4px;
   border-top: 1px solid var(--mm-border);
   color: var(--mm-muted);
   font-size: 0.74rem;
+}
+
+.drawer-footer__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.drawer-footer__title {
+  color: #3f3f46;
+  font-weight: 600;
+}
+
+.drawer-footer__note {
+  line-height: 1.4;
 }
 </style>
