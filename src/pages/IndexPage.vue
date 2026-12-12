@@ -2,11 +2,108 @@
   <q-page class="money-page">
     <div class="page-shell">
       <header id="overview" class="page-heading">
-        <p class="eyebrow">Overview</p>
-        <h1 class="page-title">Your money, in order</h1>
-        <p class="page-subtitle">
-          Track your balance, add transactions, and keep your finances clear.
-        </p>
+        <div class="page-heading__text">
+          <p class="eyebrow">Overview</p>
+          <h1 class="page-title">Your money, in order</h1>
+          <p class="page-subtitle">
+            Track your balance, add transactions, and keep your finances clear.
+          </p>
+        </div>
+
+        <section class="month-switcher" aria-label="Month selection">
+          <div class="month-switcher__control">
+            <q-btn
+              flat
+              round
+              dense
+              icon="chevron_left"
+              class="month-switcher__arrow"
+              aria-label="Previous month"
+              @click="shiftSelectedMonth(-1)"
+            />
+
+            <q-btn
+              v-if="canExpandMonthMenu"
+              flat
+              no-caps
+              class="month-switcher__label"
+            >
+              <q-icon
+                name="calendar_month"
+                size="16px"
+                class="month-switcher__calendar"
+              />
+              <span class="month-switcher__value">{{
+                selectedMonthLabel
+              }}</span>
+              <q-icon
+                name="expand_more"
+                size="16px"
+                class="month-switcher__chevron"
+              />
+              <q-menu
+                anchor="bottom middle"
+                self="top middle"
+                class="month-menu"
+              >
+                <q-list padding class="month-menu__list">
+                  <q-item
+                    v-for="month in availableMonths"
+                    :key="month"
+                    clickable
+                    v-close-popup
+                    :active="month === selectedMonth"
+                    active-class="month-menu__item--active"
+                    class="month-menu__item"
+                    @click="selectMonth(month)"
+                  >
+                    <q-item-section>
+                      <q-item-label>{{ formatMonthLabel(month) }}</q-item-label>
+                    </q-item-section>
+                    <q-item-section v-if="month === currentMonth" side>
+                      <span class="month-menu__badge">Current</span>
+                    </q-item-section>
+                  </q-item>
+                </q-list>
+              </q-menu>
+            </q-btn>
+
+            <div
+              v-else
+              class="month-switcher__label month-switcher__label--static"
+            >
+              <q-icon
+                name="calendar_month"
+                size="16px"
+                class="month-switcher__calendar"
+              />
+              <span class="month-switcher__value">{{
+                selectedMonthLabel
+              }}</span>
+            </div>
+
+            <q-btn
+              flat
+              round
+              dense
+              icon="chevron_right"
+              class="month-switcher__arrow"
+              aria-label="Next month"
+              @click="shiftSelectedMonth(1)"
+            />
+          </div>
+
+          <q-btn
+            v-if="selectedMonth !== currentMonth"
+            flat
+            no-caps
+            dense
+            icon="today"
+            label="This month"
+            class="month-switcher__reset"
+            @click="selectMonth(currentMonth)"
+          />
+        </section>
       </header>
 
       <section class="balance-card" aria-label="Total available balance">
@@ -18,31 +115,20 @@
             <div>
               <p class="balance-card__label">Total balance</p>
               <p class="balance-card__caption">
-                Available after income and expenses
+                All-time balance across every transaction
               </p>
             </div>
           </div>
 
           <span class="balance-card__pill">
             <span class="balance-card__dot" />
-            Live
+            All time
           </span>
         </div>
 
         <p class="balance-card__amount" :class="{ 'is-negative': balance < 0 }">
           {{ formatCurrency(balance) }}
         </p>
-
-        <div class="balance-card__footer">
-          <span class="balance-card__meta">
-            <q-icon name="south_west" size="14px" />
-            Income {{ formatCurrency(totalIncome) }}
-          </span>
-          <span class="balance-card__meta">
-            <q-icon name="north_east" size="14px" />
-            Expenses {{ formatCurrency(totalExpenses) }}
-          </span>
-        </div>
       </section>
 
       <section class="summary-grid">
@@ -53,8 +139,9 @@
           <div>
             <p class="summary-card__label">Income</p>
             <p class="summary-card__amount">
-              {{ formatCurrency(totalIncome) }}
+              {{ formatCurrency(monthTotals.income) }}
             </p>
+            <p class="summary-card__caption">{{ selectedMonthLabel }}</p>
           </div>
         </article>
 
@@ -65,8 +152,9 @@
           <div>
             <p class="summary-card__label">Expenses</p>
             <p class="summary-card__amount">
-              {{ formatCurrency(totalExpenses) }}
+              {{ formatCurrency(monthTotals.expense) }}
             </p>
+            <p class="summary-card__caption">{{ selectedMonthLabel }}</p>
           </div>
         </article>
       </section>
@@ -180,13 +268,13 @@
           </div>
 
           <q-select
-            v-model="draft.category"
+            v-model="draft.categoryId"
             class="field"
             outlined
             :options="categoryOptions"
             label="Category"
             option-label="name"
-            option-value="name"
+            option-value="id"
             emit-value
             map-options
             behavior="menu"
@@ -210,16 +298,14 @@
             </template>
 
             <template #selected-item>
-              <div v-if="draft.category" class="category-selected">
+              <div v-if="selectedCategory" class="category-selected">
                 <span
                   class="category-icon category-icon--small"
                   :class="draft.type === 'income' ? 'is-income' : 'is-expense'"
                   aria-hidden="true"
-                  v-html="
-                    getCategoryIcon(getCategoryIconId(draft.category)).svg
-                  "
+                  v-html="getCategoryIcon(selectedCategory.icon).svg"
                 />
-                <span>{{ draft.category }}</span>
+                <span>{{ selectedCategory.name }}</span>
               </div>
             </template>
 
@@ -255,67 +341,108 @@
         <div class="panel__head">
           <div>
             <p class="eyebrow">Activity</p>
-            <h2 class="panel__title">Recent transactions</h2>
+            <h2 class="panel__title">Transactions</h2>
+            <p class="panel__subtitle">
+              {{ selectedMonthLabel }} ·
+              {{ monthTransactions.length }}
+              {{
+                monthTransactions.length === 1 ? 'transaction' : 'transactions'
+              }}
+            </p>
           </div>
-          <span class="count-badge">{{ transactions.length }}</span>
+          <span class="count-badge">{{ monthTransactions.length }}</span>
         </div>
 
-        <TransitionGroup
-          v-if="transactions.length > 0"
-          name="tx"
-          tag="ul"
-          class="tx-list"
+        <div class="activity-bar">
+          <q-btn
+            flat
+            no-caps
+            class="activity-toggle"
+            :class="{ 'is-open': isActivityOpen }"
+            :icon="isActivityOpen ? 'expand_less' : 'expand_more'"
+            :label="isActivityOpen ? 'Hide activity' : 'Show activity'"
+            :aria-expanded="isActivityOpen"
+            aria-controls="activity-content"
+            @click="toggleActivity"
+          />
+        </div>
+
+        <div
+          v-if="isActivityOpen"
+          id="activity-content"
+          class="activity-content"
         >
-          <li
-            v-for="transaction in transactions"
-            :key="transaction.id"
-            class="tx-item"
+          <TransitionGroup
+            v-if="visibleTransactions.length > 0"
+            name="tx"
+            tag="ul"
+            class="tx-list"
           >
-            <span
-              class="tx-item__icon"
-              :class="
-                transaction.type === 'income' ? 'is-income' : 'is-expense'
-              "
-              aria-hidden="true"
-              v-html="getCategoryIcon(transaction.categoryIcon).svg"
-            />
-
-            <div class="tx-item__body">
-              <p class="tx-item__title">{{ transaction.title }}</p>
-              <p class="tx-item__meta">
-                {{ transaction.category }} ·
-                {{ formatDate(transaction.date) }} ·
-                {{ transaction.type === 'income' ? 'Income' : 'Expense' }}
-              </p>
-            </div>
-
-            <span
-              class="tx-item__amount"
-              :class="
-                transaction.type === 'income' ? 'is-income' : 'is-expense'
-              "
+            <li
+              v-for="transaction in visibleTransactions"
+              :key="transaction.id"
+              class="tx-item"
             >
-              {{ formatSignedAmount(transaction) }}
-            </span>
+              <span
+                class="tx-item__icon"
+                :class="
+                  transaction.type === 'income' ? 'is-income' : 'is-expense'
+                "
+                aria-hidden="true"
+                v-html="
+                  getCategoryIcon(categoryIconOf(transaction.categoryId)).svg
+                "
+              />
 
-            <q-btn
-              flat
-              round
-              dense
-              icon="delete_outline"
-              class="tx-item__delete"
-              aria-label="Delete transaction"
-              @click="removeTransaction(transaction.id)"
-            />
-          </li>
-        </TransitionGroup>
+              <div class="tx-item__body">
+                <p class="tx-item__title">{{ transaction.title }}</p>
+                <p class="tx-item__meta">
+                  {{ categoryNameOf(transaction.categoryId) }} ·
+                  {{ formatDate(transaction.date) }} ·
+                  {{ transaction.type === 'income' ? 'Income' : 'Expense' }}
+                </p>
+              </div>
 
-        <div v-else class="empty-state">
-          <q-icon name="receipt_long" size="28px" />
-          <p class="empty-state__title">No transactions yet</p>
-          <p class="empty-state__text">
-            Add your first income or expense to get started.
-          </p>
+              <span
+                class="tx-item__amount"
+                :class="
+                  transaction.type === 'income' ? 'is-income' : 'is-expense'
+                "
+              >
+                {{ formatSignedAmount(transaction) }}
+              </span>
+
+              <q-btn
+                flat
+                round
+                dense
+                icon="delete_outline"
+                class="tx-item__delete"
+                aria-label="Delete transaction"
+                @click="removeTransaction(transaction.id)"
+              />
+            </li>
+          </TransitionGroup>
+
+          <div v-else class="empty-state">
+            <q-icon name="receipt_long" size="28px" />
+            <p class="empty-state__title">
+              No transactions in {{ selectedMonthLabel }}
+            </p>
+            <p class="empty-state__text">
+              Add an income or expense to fill this month.
+            </p>
+          </div>
+
+          <q-btn
+            v-if="remainingCount > 0"
+            flat
+            no-caps
+            class="load-more"
+            icon="expand_more"
+            :label="`Load more (${remainingCount})`"
+            @click="loadMore"
+          />
         </div>
       </section>
     </div>
@@ -437,32 +564,72 @@ import { CATEGORY_ICONS, getCategoryIcon } from '@/constants/categoryIcons'
 import { useCategoryDialog } from '@/composables/useCategoryDialog'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import type { Transaction, TransactionType } from '@/types/transaction'
-import { formatCurrency, formatDate, todayISO } from '@/utils/format'
+import {
+  currentMonthKey,
+  isoToEpoch,
+  monthKeyFromEpoch,
+  shiftMonthKey,
+  todayISO
+} from '@/utils/date'
+import { formatCurrency, formatDate, formatMonthLabel } from '@/utils/format'
+
+const PAGE_SIZE = 10
 
 const {
-  transactions,
-  totalIncome,
-  totalExpenses,
+  transactionMonths,
+  availableMonths,
   balance,
   addTransaction,
   addCategory,
   getCategoriesByType,
+  getCategoryById,
+  getTransactionsByMonth,
+  getMonthTotals,
   removeTransaction
 } = useMoneyManager()
 
 const { isCategoryDialogOpen, categoryDialogType } = useCategoryDialog()
 
+const currentMonth = currentMonthKey()
+const selectedMonth = ref(currentMonth)
+const isActivityOpen = ref(true)
+const visibleCount = ref(PAGE_SIZE)
+
 const draft = reactive({
   type: 'income' as TransactionType,
   title: '',
   amount: '',
-  category: '',
+  categoryId: null as number | null,
   date: todayISO()
 })
 
 const newCategoryName = ref('')
 const newCategoryIcon = ref('other')
 const categoryError = ref('')
+
+const selectedMonthLabel = computed(() => formatMonthLabel(selectedMonth.value))
+
+const canExpandMonthMenu = computed(() => transactionMonths.value.length > 1)
+
+const monthTransactions = computed(() => {
+  return getTransactionsByMonth(selectedMonth.value)
+})
+
+const visibleTransactions = computed(() => {
+  return monthTransactions.value.slice(0, visibleCount.value)
+})
+
+const remainingCount = computed(() => {
+  return Math.max(0, monthTransactions.value.length - visibleCount.value)
+})
+
+const monthTotals = computed(() => getMonthTotals(selectedMonth.value))
+
+const selectedCategory = computed(() => {
+  return draft.categoryId === null
+    ? undefined
+    : getCategoryById(draft.categoryId)
+})
 
 const categoryOptions = computed(() => {
   return getCategoriesByType(draft.type)
@@ -477,7 +644,7 @@ const isDraftValid = computed(() => {
     draft.title.trim().length > 0 &&
     Number.isFinite(parsedAmount.value) &&
     parsedAmount.value > 0 &&
-    draft.category.trim().length > 0 &&
+    draft.categoryId !== null &&
     draft.date.length > 0
   )
 })
@@ -485,16 +652,20 @@ const isDraftValid = computed(() => {
 watch(
   () => draft.type,
   type => {
-    const options = getCategoriesByType(type).map(category => category.name)
+    const options = getCategoriesByType(type)
 
-    if (!options.includes(draft.category)) {
-      draft.category = options[0] ?? ''
+    if (!options.some(category => category.id === draft.categoryId)) {
+      draft.categoryId = options[0]?.id ?? null
     }
 
     categoryError.value = ''
   },
   { immediate: true }
 )
+
+watch(selectedMonth, () => {
+  visibleCount.value = PAGE_SIZE
+})
 
 watch(
   () => isCategoryDialogOpen.value,
@@ -518,11 +689,32 @@ watch(
   }
 )
 
-function getCategoryIconId(name: string) {
-  return (
-    getCategoriesByType(draft.type).find(category => category.name === name)
-      ?.icon ?? 'other'
-  )
+function shiftSelectedMonth(delta: number) {
+  selectedMonth.value = shiftMonthKey(selectedMonth.value, delta)
+}
+
+function selectMonth(monthKey: string) {
+  selectedMonth.value = monthKey
+}
+
+function toggleActivity() {
+  if (!isActivityOpen.value) {
+    visibleCount.value = PAGE_SIZE
+  }
+
+  isActivityOpen.value = !isActivityOpen.value
+}
+
+function loadMore() {
+  visibleCount.value += PAGE_SIZE
+}
+
+function categoryNameOf(categoryId: number) {
+  return getCategoryById(categoryId)?.name ?? 'Uncategorized'
+}
+
+function categoryIconOf(categoryId: number) {
+  return getCategoryById(categoryId)?.icon ?? 'other'
 }
 
 function saveCategory() {
@@ -551,32 +743,41 @@ function saveCategory() {
   }
 
   if (draft.type === categoryDialogType.value) {
-    draft.category = created.name
+    draft.categoryId = created.id
   }
 
   isCategoryDialogOpen.value = false
 }
 
 function submitTransaction() {
-  if (!isDraftValid.value) return
+  const dateEpoch = isoToEpoch(draft.date)
+
+  if (!isDraftValid.value || dateEpoch === null || draft.categoryId === null) {
+    return
+  }
 
   const added = addTransaction({
     title: draft.title,
     amount: parsedAmount.value,
     type: draft.type,
-    category: draft.category,
-    date: draft.date
+    categoryId: draft.categoryId,
+    date: dateEpoch
   })
 
   if (!added) return
+
+  const createdMonth = monthKeyFromEpoch(dateEpoch)
+  if (createdMonth !== selectedMonth.value) {
+    selectedMonth.value = createdMonth
+  }
 
   draft.title = ''
   draft.amount = ''
   draft.date = todayISO()
 
-  const options = getCategoriesByType(draft.type).map(category => category.name)
-  if (!options.includes(draft.category)) {
-    draft.category = options[0] ?? ''
+  const options = getCategoriesByType(draft.type)
+  if (!options.some(category => category.id === draft.categoryId)) {
+    draft.categoryId = options[0]?.id ?? null
   }
 }
 
@@ -602,6 +803,17 @@ function formatSignedAmount(transaction: Transaction) {
 .page-heading,
 .summary-card {
   scroll-margin-top: 88px;
+}
+
+.page-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.page-heading__text {
+  min-width: 0;
 }
 
 .eyebrow {
@@ -737,26 +949,127 @@ function formatSignedAmount(transaction: Transaction) {
   color: var(--mm-expense);
 }
 
-.balance-card__footer {
+.month-switcher {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 18px;
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--mm-border);
-  color: var(--mm-muted);
-  font-size: 0.76rem;
-}
-
-.balance-card__meta {
-  display: inline-flex;
-  align-items: center;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-end;
   gap: 6px;
 }
 
-.balance-card__meta .q-icon {
+.month-switcher__control {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border: 1px solid var(--mm-border);
+  border-radius: 999px;
+  background: var(--mm-surface);
+  box-shadow: 0 16px 32px -30px rgba(24, 24, 27, 0.45);
+}
+
+.month-switcher__arrow {
+  border-radius: 999px;
+  color: var(--mm-muted);
+}
+
+.month-switcher__arrow:hover {
+  color: var(--mm-ink);
+  background: #f4f5f7;
+}
+
+.month-switcher__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 999px;
+  color: var(--mm-ink);
+  font-size: 0.9rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.month-switcher__label :deep(.q-btn__content) {
+  gap: 7px;
+}
+
+.month-switcher__calendar {
   color: var(--mm-primary);
+}
+
+.month-switcher__label--static {
+  cursor: default;
+}
+
+.month-switcher__chevron {
+  color: var(--mm-muted);
+}
+
+.month-switcher__value {
+  max-width: min(52vw, 260px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.month-switcher__reset {
+  min-height: 32px;
+  padding: 0 14px 0 10px;
+  border: 1px solid rgba(15, 118, 110, 0.28);
+  border-radius: 999px;
+  color: var(--mm-primary);
+  background: rgba(15, 118, 110, 0.06);
+  font-size: 0.74rem;
+  font-weight: 650;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.month-switcher__reset :deep(.q-btn__content) {
+  gap: 5px;
+}
+
+.month-switcher__reset:hover {
+  border-color: rgba(15, 118, 110, 0.45);
+  background: rgba(15, 118, 110, 0.1);
+}
+
+.month-switcher__reset:active {
+  transform: scale(0.98);
+}
+
+.month-menu {
+  border-radius: 16px;
+  box-shadow: 0 24px 48px -28px rgba(24, 24, 27, 0.45);
+}
+
+.month-menu__list {
+  min-width: 210px;
+}
+
+.month-menu__item {
+  border-radius: 10px;
+  font-size: 0.86rem;
+}
+
+.month-menu__item--active {
+  color: var(--mm-primary);
+  font-weight: 600;
+}
+
+.month-menu__badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--mm-income-soft);
+  color: var(--mm-primary);
+  font-size: 0.62rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .summary-grid {
@@ -820,6 +1133,15 @@ function formatSignedAmount(transaction: Transaction) {
   color: var(--mm-expense);
 }
 
+.summary-card__caption {
+  margin: 4px 0 0;
+  overflow: hidden;
+  color: var(--mm-muted);
+  font-size: 0.68rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .panel {
   padding: clamp(16px, 3.5vw, 22px);
   border: 1px solid var(--mm-border);
@@ -846,8 +1168,71 @@ function formatSignedAmount(transaction: Transaction) {
   letter-spacing: -0.02em;
 }
 
+.panel__subtitle {
+  margin: 4px 0 0;
+  color: var(--mm-muted);
+  font-size: 0.74rem;
+}
+
 .panel__head-icon {
   color: var(--mm-primary);
+}
+
+.activity-bar {
+  display: flex;
+  margin-top: 14px;
+}
+
+.activity-toggle {
+  width: 100%;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--mm-border);
+  border-radius: 14px;
+  color: var(--mm-ink);
+  background: var(--mm-surface);
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.activity-toggle :deep(.q-btn__content) {
+  gap: 6px;
+}
+
+.activity-toggle:hover {
+  border-color: rgba(15, 118, 110, 0.35);
+  color: var(--mm-primary);
+  background: rgba(15, 118, 110, 0.05);
+}
+
+.activity-toggle.is-open {
+  color: var(--mm-muted);
+  background: #f7f8f9;
+}
+
+.activity-content {
+  margin-top: 12px;
+}
+
+.load-more {
+  width: 100%;
+  height: 42px;
+  margin-top: 10px;
+  border: 1px dashed var(--mm-border);
+  border-radius: 14px;
+  color: var(--mm-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.load-more:hover {
+  color: var(--mm-ink);
+  background: #fafafa;
 }
 
 .quick-form {
@@ -1265,6 +1650,20 @@ function formatSignedAmount(transaction: Transaction) {
   }
 }
 
+@media (max-width: 640px) {
+  .page-heading {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .month-switcher {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+  }
+}
+
 @media (max-width: 520px) {
   .summary-grid {
     gap: 10px;
@@ -1293,7 +1692,9 @@ function formatSignedAmount(transaction: Transaction) {
   .tx-enter-active,
   .tx-leave-active,
   .type-switch__option,
-  .icon-picker__option {
+  .icon-picker__option,
+  .month-switcher__reset,
+  .activity-toggle {
     transition: none;
   }
 }

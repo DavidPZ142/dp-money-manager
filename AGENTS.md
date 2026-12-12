@@ -8,13 +8,17 @@
 ## 1. What this project is
 
 Money Manager is a mobile-first personal finance app built with Quasar 2, Vue 3
-(`<script setup lang="ts">`), TypeScript, and Vite. It lets users review total
-income, total expenses, and balance, add categorized transactions, create new
-categories (with an icon), and delete transactions.
+(`<script setup lang="ts">`), TypeScript, and Vite. It lets users review an
+all-time balance, inspect income and expenses by month, add categorized
+transactions, create new categories (with an icon), and delete transactions.
 
 Transactions and categories are stored locally in `localStorage` (browser and
 Capacitor WebView/APK) so data persists across reloads/restarts until browser or
 app storage is cleared. There is no backend, authentication, or remote sync.
+
+The month selector defaults to the current month of the device, filters the
+Income/Expenses cards and the Activity list, and never changes the all-time
+balance.
 
 ## 2. Tech stack
 
@@ -34,19 +38,22 @@ Implemented and working:
 - Clean header with the `Money Manager` title.
 - Side drawer with navigation to `Overview`, `Income`, and `Expenses`.
 - Drawer navigation uses internal anchors with smooth scroll, not child routes.
-- Total balance card aligned with the same surface/border/icon system as other summary components.
-- Compact **Income** and **Expenses** cards with semantic colors.
+- All-time total balance card aligned with the same surface/border/icon system as other summary components. It no longer lists income/expenses under a separator.
+- Month selector (previous/next arrows and a month pill) on the right side of the page header, level with the "Overview" eyebrow. It defaults to the current device month; the month menu is only expandable when more than one month has transactions, otherwise the pill is static. A styled "This month" chip appears when another month is selected.
+- Compact **Income** and **Expenses** cards that show totals for the selected month with semantic colors.
 - Quick form to add income or expenses.
 - Modern date picker (Quasar QDate in a popup) compatible with browser, Android, and iOS/Capacitor.
 - Category selector filtered by transaction type (Income/Expense categories are separate).
 - **Add category** action in the drawer menu opens a dialog to create a category.
 - Category creation includes type selection, name, and a selectable SVG icon from an in-app icon catalog.
 - Category is required when adding a transaction.
-- Immediate reactive calculation of `totalIncome`, `totalExpenses`, and `balance`.
-- Recent transactions list with category icon, category, date, type, and delete support.
-- Initial sample data (used when no valid local data exists).
-- Local persistence for categories and transactions in `localStorage`.
-- Currency and date formatting with `Intl` and the `en-US` locale.
+- Month totals derived from transactions and cached per month; `balance` stays all-time.
+- Activity list expanded by default with a full-width `Hide activity` toggle to collapse it, sorted newest to oldest, paginated at 10 rows per page with `Load more`. The open/closed choice is respected when the selected month changes; only pagination resets.
+- Activity rows include category icon, category, date, type, and delete support.
+- Adding a transaction jumps the month selector to the transaction month.
+- Initial sample data seeded inside the current month (used when no valid local data exists).
+- Local persistence for categories and transactions in `localStorage` with a v2 schema.
+- Currency, date, and month formatting with `Intl` and the `en-US` locale.
 - Empty state for the list, add/remove transitions, and a balance micro-animation.
 - UI note indicating local data is erased if browser/app storage is cleared.
 - `ErrorNotFound` page kept for unknown routes.
@@ -78,6 +85,7 @@ src/
   router/index.js
   router/routes.js
   types/transaction.ts
+  utils/date.ts
   utils/format.ts
 ```
 
@@ -88,30 +96,69 @@ and the default vertical logo no longer exist.
 
 - `useMoneyManager.ts` keeps shared state at module level.
 - State includes `transactions`, `categories`, and computed `totalIncome`,
-  `totalExpenses`, and `balance`.
+  `totalExpenses`, and `balance` (all-time).
+- `transactions` is the single canonical list, kept sorted by `date` descending
+  with `id` descending as tie-breaker. New transactions are inserted at the
+  correct position instead of sorting the whole list.
+- `transactionsByMonth` is a derived `Map<'YYYY-MM', Transaction[]>` (references
+  only, no duplicated records), so month filtering is O(1).
+- `monthlyTotals` is a derived `Map<'YYYY-MM', { income, expense }>` with totals
+  rounded to two decimals; `getMonthTotals(monthKey)` and
+  `getTransactionsByMonth(monthKey)` expose them.
+- `transactionMonths` lists only the months that have transactions, newest
+  first. `availableMonths` adds the current device month, newest first, and
+  feeds the month menu, which is rendered only when more than one month has
+  transactions.
 - Categories are scoped by type (`income` or `expense`) and exposed as
   `incomeCategories`, `expenseCategories`, and `getCategoriesByType(...)`.
 - `addCategory(name, type, icon)` normalizes names, prevents case-insensitive
   duplicates within the same type, validates icon IDs, and persists the result.
 - Category SVG icons are defined in-app in `src/constants/categoryIcons.ts` (no
   external icon fetch/package). Each category stores an `icon` id.
-- `totalIncome` is the sum of transactions with `type: 'income'`.
-- `totalExpenses` is the sum of transactions with `type: 'expense'`.
-- `balance` is `totalIncome - totalExpenses`.
+- Transactions reference a category through `categoryId`; name and icon are
+  resolved from the category list. Missing categories fall back to
+  "Uncategorized" and the `other` icon.
+- `totalIncome` is the sum of all transactions with `type: 'income'`.
+- `totalExpenses` is the sum of all transactions with `type: 'expense'`.
+- `balance` is `totalIncome - totalExpenses` and is independent of the month
+  filter.
 - Amounts are rounded to two decimals.
 - Transaction and category IDs are numeric and auto-incremental.
 - `addTransaction`, `addIncome`, `addExpense`, `removeTransaction`,
-  `addCategory`, and `getCategoriesByType` are the composable's public API.
+  `addCategory`, `getCategoriesByType`, `getCategoryById`,
+  `getTransactionsByMonth`, `getMonthTotals`, `transactionMonths`, and
+  `availableMonths` are the composable's public API.
 - `useCategoryDialog.ts` holds shared UI state for opening the category dialog from the drawer/menu.
-- `IndexPage.vue` consumes the composable and contains transaction form + category dialog UI logic.
+- `IndexPage.vue` consumes the composable and owns the selected month, the
+  collapsed activity state, pagination, the transaction form, and the category
+  dialog UI logic.
 - `MainLayout.vue` contains navigation/UI shell logic and triggers the category dialog.
+
+### Dates and time zones
+
+- `Transaction.date` is a calendar day stored as epoch milliseconds anchored to
+  UTC midnight (`Date.UTC(year, monthIndex, day)`), not an instant and not a
+  local-midnight timestamp.
+- User input and "today"/"current month" come from the device clock using local
+  getters (`getFullYear`, `getMonth`, `getDate`).
+- Stored epochs are read with UTC getters (`getUTCFullYear`, `getUTCMonth`,
+  `getUTCDate`) and formatted with `timeZone: 'UTC'`, so a day never shifts
+  across time zones or daylight saving time.
+- The Quasar date picker and the form keep `YYYY-MM-DD` strings and convert to
+  epoch only when saving. There is no time-of-day component.
+- `src/utils/date.ts` centralizes conversions: `todayISO`, `todayEpoch`,
+  `isoToEpoch`, `epochToISO`, `normalizeEpochDay`, `monthKeyFromEpoch`,
+  `currentMonthKey`, `shiftMonthKey`, `monthKeyToEpoch`, and
+  `epochInCurrentMonth`.
 
 ### Persistence
 
-- Storage keys: `mm.categories.v1` and `mm.transactions.v1`.
+- Storage keys: `mm.categories.v2` and `mm.transactions.v2`.
 - On startup, stored JSON is loaded and validated.
 - If stored data is missing/invalid, defaults are seeded and saved.
 - Category/transaction records are normalized (including icon IDs) before use.
+- Legacy `mm.categories.v1` and `mm.transactions.v1` keys are removed on startup.
+  The v2 change is a clean start; v1 data is intentionally not migrated.
 - Changes to categories/transactions are saved automatically.
 - Storage read/write errors are handled safely (the app remains usable in memory).
 - Local data is device/browser specific and is erased if storage is cleared.
@@ -133,9 +180,13 @@ interface Transaction {
   title: string
   amount: number
   type: TransactionType
-  category: string
-  categoryIcon: string
-  date: string // ISO: YYYY-MM-DD
+  categoryId: number
+  date: number // calendar day as epoch ms anchored to UTC midnight
+}
+
+interface MonthTotals {
+  income: number
+  expense: number
 }
 ```
 
@@ -182,7 +233,7 @@ These requirements remain the source of truth for the current scope:
    - [x] Two compact cards for Income and Expenses.
    - [x] Quick form to record in-memory transactions.
    - [x] Immediate update of all three values.
-   - [x] Recent transactions list with delete option.
+   - [x] Activity list with delete option.
 
 4. **Cleanup and quality**
    - [x] No unused files from the default template.
@@ -201,6 +252,19 @@ These requirements remain the source of truth for the current scope:
          applies to the requested component task (confirm the exact skill name
          when the request is ambiguous). Applied: `taste-design` for the
          category selector/button/dialog UI pass.
+
+8. **Date-first storage and month views**
+   - [x] Store each transaction by calendar day (epoch anchored to UTC midnight)
+         and reference its category through `categoryId`.
+   - [x] Keep a derived month index and per-month totals without duplicating data.
+   - [x] All-time balance card with no income/expenses footer.
+   - [x] Month selector defaulting to the current month of the device.
+   - [x] Income/Expenses cards filtered by the selected month.
+   - [x] Activity list filtered by the selected month, expanded by default
+         with a full-width `Hide activity` toggle, sorted newest first, and
+         paginated at 10 rows per page.
+   - [x] Month switcher on the right of the page header, with its dropdown only
+         when more than one month has transactions.
 
 ## 8. What an agent can do
 
@@ -232,7 +296,10 @@ Changes that require explicit user confirmation:
 - Do not edit `node_modules/`, `.quasar/`, `dist/`, or generated files.
 - Do not remove or change `Transaction`/`Category` semantics without updating consumers.
 - Do not invent metrics, real financial data, or user information.
-- Do not change the ISO `YYYY-MM-DD` date format without migrating data and UI.
+- Do not change the calendar-day epoch representation, its UTC anchoring, or the
+  local/UTC getter split without migrating data and UI.
+- Do not use `new Date('YYYY-MM-DD')`, `toISOString()`, or local/UTC getters
+  interchangeably for calendar dates; use `src/utils/date.ts`.
 - Do not run `git commit`, `git push`, or create PRs unless explicitly requested.
 - Do not use emojis in the UI or documentation unless explicitly requested.
 - Do not write comments or documentation in Spanish; the project is English-only.
@@ -266,13 +333,14 @@ are read-only for product tasks.
 
 ## 11. Technical debt and possible next steps
 
-- Add unit tests for the composable, category validation, and form validations.
+- Add unit tests for the composable, date helpers, month filtering, category validation, and form validations.
 - Evaluate real routes for Income and Expenses if the drawer should filter views.
 - Allow choosing currency/locale instead of fixing `en-US` and `$`.
 - Convert router `.js` files to `.ts` for full consistency.
 - Visually adapt `ErrorNotFound.vue` to the current design system.
 - Add transaction editing, category management (rename/delete), or category colors when scope requires it.
-- Consider a migration strategy/version bump if persisted data schema changes.
+- Consider a year jump or direct month picker if the month menu grows long.
+- Document a future v3 migration path if the persisted schema changes again.
 
 ## 12. Recent history
 
@@ -292,3 +360,13 @@ are read-only for product tasks.
   the component design system.
 - 2026-12-11: Moved "Add category" action to the drawer menu (shared dialog state)
   and fixed outlined field borders so the date field no longer appears dashed.
+- 2026-12-11: Refactored transactions to a date-first v2 schema (`date` as a
+  calendar-day epoch and `categoryId`), added month filtering for Income,
+  Expenses, and Activity, made the balance all-time without the income/expenses
+  footer, and collapsed Activity by default with date-desc pagination.
+- 2026-12-11: Moved the month switcher to the right side of the page header,
+  level with the "Overview" eyebrow; hid its dropdown when only one month has
+  transactions and restyled the "This month" chip.
+- 2026-12-11: Made the Activity panel expanded by default with a full-width
+  collapse toggle; changing the month only resets pagination and keeps the
+  open/closed state.

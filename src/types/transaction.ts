@@ -12,15 +12,20 @@ export interface Transaction {
   title: string
   amount: number
   type: TransactionType
-  category: string
-  categoryIcon: string
-  date: string
+  categoryId: number
+  /** Calendar day as epoch milliseconds anchored to UTC midnight. */
+  date: number
 }
 
 export interface TransactionDraft {
   title: string
   amount: number
   type: TransactionType
-  category: string
-  date?: string
+  categoryId: number
+  date?: number
+}
+
+export interface MonthTotals {
+  income: number
+  expense: number
 }

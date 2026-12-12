@@ -5,14 +5,26 @@ import {
 } from '@/constants/categoryIcons'
 import type {
   Category,
+  MonthTotals,
   Transaction,
   TransactionDraft,
   TransactionType
 } from '@/types/transaction'
-import { isoDaysAgo, todayISO } from '@/utils/format'
+import {
+  currentMonthKey,
+  epochInCurrentMonth,
+  isValidCalendarEpoch,
+  monthKeyFromEpoch,
+  normalizeEpochDay,
+  todayEpoch
+} from '@/utils/date'
 
-const CATEGORIES_STORAGE_KEY = 'mm.categories.v1'
-const TRANSACTIONS_STORAGE_KEY = 'mm.transactions.v1'
+const CATEGORIES_STORAGE_KEY = 'mm.categories.v2'
+const TRANSACTIONS_STORAGE_KEY = 'mm.transactions.v2'
+const LEGACY_STORAGE_KEYS = ['mm.categories.v1', 'mm.transactions.v1']
+
+const EMPTY_TRANSACTIONS: Transaction[] = []
+const EMPTY_MONTH_TOTALS: MonthTotals = { income: 0, expense: 0 }
 
 function roundCurrency(value: number) {
   return Math.round(value * 100) / 100
@@ -37,6 +49,15 @@ function resolveDefaultIcon(name: string, type: TransactionType) {
   return type === 'income' ? 'salary' : 'other'
 }
 
+function compareTransactionsDesc(a: Transaction, b: Transaction) {
+  if (a.date !== b.date) return b.date - a.date
+  return b.id - a.id
+}
+
+function sortTransactionsDesc(list: Transaction[]) {
+  list.sort(compareTransactionsDesc)
+}
+
 function createDefaultCategories(): Category[] {
   return [
     { id: 1, name: 'Salary', type: 'income', icon: 'salary' },
@@ -53,53 +74,52 @@ function createDefaultCategories(): Category[] {
 }
 
 function createDefaultTransactions(): Transaction[] {
-  return [
+  const transactions: Transaction[] = [
     {
       id: 1,
       title: 'Salary',
       amount: 2450,
       type: 'income',
-      category: 'Salary',
-      categoryIcon: 'salary',
-      date: isoDaysAgo(9)
+      categoryId: 1,
+      date: epochInCurrentMonth(9)
     },
     {
       id: 2,
       title: 'Groceries',
       amount: 128.4,
       type: 'expense',
-      category: 'Food',
-      categoryIcon: 'food',
-      date: isoDaysAgo(4)
+      categoryId: 5,
+      date: epochInCurrentMonth(4)
     },
     {
       id: 3,
       title: 'Freelance project',
       amount: 480,
       type: 'income',
-      category: 'Freelance',
-      categoryIcon: 'briefcase',
-      date: isoDaysAgo(2)
+      categoryId: 2,
+      date: epochInCurrentMonth(2)
     },
     {
       id: 4,
       title: 'Transport',
       amount: 36.5,
       type: 'expense',
-      category: 'Transport',
-      categoryIcon: 'transport',
-      date: isoDaysAgo(1)
+      categoryId: 6,
+      date: epochInCurrentMonth(1)
     },
     {
       id: 5,
       title: 'Coffee',
       amount: 12.75,
       type: 'expense',
-      category: 'Food',
-      categoryIcon: 'food',
-      date: todayISO()
+      categoryId: 5,
+      date: epochInCurrentMonth(0)
     }
   ]
+
+  sortTransactionsDesc(transactions)
+
+  return transactions
 }
 
 function nextId(items: Array<{ id: number }>) {
@@ -131,6 +151,18 @@ function saveStored(key: string, value: unknown) {
     window.localStorage.setItem(key, JSON.stringify(value))
   } catch {
     // Ignore storage write errors (quota/private mode). The app stays usable in memory.
+  }
+}
+
+function removeLegacyStorage() {
+  if (!canUseStorage()) return
+
+  try {
+    for (const key of LEGACY_STORAGE_KEYS) {
+      window.localStorage.removeItem(key)
+    }
+  } catch {
+    // Ignore storage errors. Legacy keys are optional cleanup only.
   }
 }
 
@@ -171,6 +203,7 @@ function parseStoredTransactions(value: unknown): Transaction[] | null {
   if (!Array.isArray(value)) return null
 
   const transactions: Transaction[] = []
+  const seenIds = new Set<number>()
 
   for (const item of value) {
     if (!item || typeof item !== 'object') continue
@@ -180,35 +213,36 @@ function parseStoredTransactions(value: unknown): Transaction[] | null {
     const title = typeof record.title === 'string' ? record.title.trim() : ''
     const amount = roundCurrency(Number(record.amount))
     const type = record.type
-    const category = normalizeCategoryName(record.category)
-    const date = typeof record.date === 'string' ? record.date : ''
+    const categoryId = Number(record.categoryId)
+    const date = record.date
 
     if (
       !Number.isInteger(id) ||
       id <= 0 ||
+      seenIds.has(id) ||
       !title ||
       !Number.isFinite(amount) ||
       amount <= 0 ||
       !isTransactionType(type) ||
-      !category ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(date)
+      !Number.isInteger(categoryId) ||
+      categoryId <= 0 ||
+      !isValidCalendarEpoch(date)
     ) {
       continue
     }
 
+    seenIds.add(id)
     transactions.push({
       id,
       title,
       amount,
       type,
-      category,
-      categoryIcon: normalizeIconId(
-        record.categoryIcon,
-        resolveDefaultIcon(category, type)
-      ),
-      date
+      categoryId,
+      date: normalizeEpochDay(date)
     })
   }
+
+  sortTransactionsDesc(transactions)
 
   return transactions
 }
@@ -235,6 +269,8 @@ if (!storedTransactions) {
   saveStored(TRANSACTIONS_STORAGE_KEY, transactions.value)
 }
 
+removeLegacyStorage()
+
 let nextTransactionId = nextId(transactions.value)
 let nextCategoryId = nextId(categories.value)
 
@@ -254,17 +290,110 @@ watch(
   { deep: true }
 )
 
-function sumByType(type: TransactionType) {
-  return transactions.value.reduce((total, transaction) => {
-    return transaction.type === type ? total + transaction.amount : total
-  }, 0)
+function findInsertIndex(list: Transaction[], transaction: Transaction) {
+  let low = 0
+  let high = list.length
+
+  while (low < high) {
+    const middle = (low + high) >> 1
+
+    if (compareTransactionsDesc(list[middle], transaction) <= 0) {
+      low = middle + 1
+    } else {
+      high = middle
+    }
+  }
+
+  return low
 }
 
 export function useMoneyManager() {
-  const totalIncome = computed(() => roundCurrency(sumByType('income')))
-  const totalExpenses = computed(() => roundCurrency(sumByType('expense')))
+  const totalIncome = computed(() => {
+    return roundCurrency(
+      transactions.value.reduce((total, transaction) => {
+        return transaction.type === 'income'
+          ? total + transaction.amount
+          : total
+      }, 0)
+    )
+  })
+
+  const totalExpenses = computed(() => {
+    return roundCurrency(
+      transactions.value.reduce((total, transaction) => {
+        return transaction.type === 'expense'
+          ? total + transaction.amount
+          : total
+      }, 0)
+    )
+  })
+
   const balance = computed(() => {
     return roundCurrency(totalIncome.value - totalExpenses.value)
+  })
+
+  const categoryById = computed(() => {
+    const map = new Map<number, Category>()
+
+    for (const category of categories.value) {
+      map.set(category.id, category)
+    }
+
+    return map
+  })
+
+  const transactionsByMonth = computed(() => {
+    const map = new Map<string, Transaction[]>()
+
+    for (const transaction of transactions.value) {
+      const monthKey = monthKeyFromEpoch(transaction.date)
+      const bucket = map.get(monthKey)
+
+      if (bucket) {
+        bucket.push(transaction)
+      } else {
+        map.set(monthKey, [transaction])
+      }
+    }
+
+    return map
+  })
+
+  const monthlyTotals = computed(() => {
+    const map = new Map<string, MonthTotals>()
+
+    for (const transaction of transactions.value) {
+      const monthKey = monthKeyFromEpoch(transaction.date)
+      const totals = map.get(monthKey) ?? { income: 0, expense: 0 }
+
+      if (transaction.type === 'income') {
+        totals.income += transaction.amount
+      } else {
+        totals.expense += transaction.amount
+      }
+
+      map.set(monthKey, totals)
+    }
+
+    for (const totals of map.values()) {
+      totals.income = roundCurrency(totals.income)
+      totals.expense = roundCurrency(totals.expense)
+    }
+
+    return map
+  })
+
+  const transactionMonths = computed(() => {
+    return Array.from(transactionsByMonth.value.keys()).sort((a, b) =>
+      b.localeCompare(a)
+    )
+  })
+
+  const availableMonths = computed(() => {
+    const months = new Set(transactionMonths.value)
+    months.add(currentMonthKey())
+
+    return Array.from(months).sort((a, b) => b.localeCompare(a))
   })
 
   const incomeCategories = computed(() => {
@@ -277,6 +406,18 @@ export function useMoneyManager() {
 
   function getCategoriesByType(type: TransactionType) {
     return categories.value.filter(category => category.type === type)
+  }
+
+  function getCategoryById(id: number) {
+    return categoryById.value.get(id)
+  }
+
+  function getTransactionsByMonth(monthKey: string) {
+    return transactionsByMonth.value.get(monthKey) ?? EMPTY_TRANSACTIONS
+  }
+
+  function getMonthTotals(monthKey: string) {
+    return monthlyTotals.value.get(monthKey) ?? EMPTY_MONTH_TOTALS
   }
 
   function hasCategory(name: string, type: TransactionType) {
@@ -316,45 +457,42 @@ export function useMoneyManager() {
     return category
   }
 
-  function getCategoryIconId(name: string, type: TransactionType) {
-    const normalizedName = normalizeCategoryName(name).toLowerCase()
-    const match = categories.value.find(category => {
-      return (
-        category.type === type && category.name.toLowerCase() === normalizedName
-      )
-    })
-
-    return match?.icon ?? resolveDefaultIcon(name, type)
-  }
-
   function addTransaction(draft: TransactionDraft) {
     const title = draft.title.trim()
     const amount = roundCurrency(draft.amount)
-    const category = normalizeCategoryName(draft.category)
 
     if (
       !title ||
       !Number.isFinite(amount) ||
       amount <= 0 ||
       !isTransactionType(draft.type) ||
-      !category
+      !Number.isInteger(draft.categoryId)
     ) {
       return false
     }
 
-    if (!hasCategory(category, draft.type)) {
-      addCategory(category, draft.type)
-    }
+    const category = categoryById.value.get(draft.categoryId)
+    if (!category || category.type !== draft.type) return false
 
-    transactions.value.unshift({
+    const date =
+      draft.date !== undefined && isValidCalendarEpoch(draft.date)
+        ? normalizeEpochDay(draft.date)
+        : todayEpoch()
+
+    const transaction: Transaction = {
       id: nextTransactionId++,
       title,
       amount,
       type: draft.type,
-      category,
-      categoryIcon: getCategoryIconId(category, draft.type),
-      date: draft.date || todayISO()
-    })
+      categoryId: category.id,
+      date
+    }
+
+    transactions.value.splice(
+      findInsertIndex(transactions.value, transaction),
+      0,
+      transaction
+    )
 
     return true
   }
@@ -362,19 +500,31 @@ export function useMoneyManager() {
   function addIncome(
     title: string,
     amount: number,
-    category: string,
-    date?: string
+    categoryId: number,
+    date?: number
   ) {
-    return addTransaction({ title, amount, type: 'income', category, date })
+    return addTransaction({
+      title,
+      amount,
+      type: 'income',
+      categoryId,
+      date
+    })
   }
 
   function addExpense(
     title: string,
     amount: number,
-    category: string,
-    date?: string
+    categoryId: number,
+    date?: number
   ) {
-    return addTransaction({ title, amount, type: 'expense', category, date })
+    return addTransaction({
+      title,
+      amount,
+      type: 'expense',
+      categoryId,
+      date
+    })
   }
 
   function removeTransaction(id: number) {
@@ -388,11 +538,17 @@ export function useMoneyManager() {
     categories,
     incomeCategories,
     expenseCategories,
+    transactionsByMonth,
+    transactionMonths,
+    availableMonths,
     totalIncome,
     totalExpenses,
     balance,
     addCategory,
     getCategoriesByType,
+    getCategoryById,
+    getTransactionsByMonth,
+    getMonthTotals,
     addTransaction,
     addIncome,
     addExpense,
