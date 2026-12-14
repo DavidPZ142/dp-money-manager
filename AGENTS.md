@@ -35,21 +35,28 @@ balance.
 
 Implemented and working:
 
-- Clean header with the `Money Manager` title.
-- Side drawer with navigation to `Overview`, `Income`, and `Expenses`.
-- Drawer navigation uses internal anchors with smooth scroll, not child routes.
+- Clean header with the `Money Manager` title and a compact personal badge. The
+  side drawer was removed; navigation is scroll-based on the single page.
+- Floating action button (plus icon) in the bottom-right corner. It expands into
+  two actions: `New transaction` and `Add category`.
+- Quick form to add income or expenses, inside a `New transaction` modal opened
+  from the floating action menu. The form is no longer an inline panel on the
+  page.
 - All-time total balance card aligned with the same surface/border/icon system as other summary components. It no longer lists income/expenses under a separator.
 - Month selector (previous/next arrows and a month pill) on the right side of the page header, level with the "Overview" eyebrow. It defaults to the current device month; the month menu is only expandable when more than one month has transactions, otherwise the pill is static. A styled "This month" chip appears when another month is selected.
 - Compact **Income** and **Expenses** cards that show totals for the selected month with semantic colors.
-- Quick form to add income or expenses.
 - Modern date picker (Quasar QDate in a popup) compatible with browser, Android, and iOS/Capacitor.
 - Category selector filtered by transaction type (Income/Expense categories are separate).
-- **Add category** action in the drawer menu opens a dialog to create a category.
+- **Add category** action in the floating action menu opens a dialog to create a category.
 - Category creation includes type selection, name, and a selectable SVG icon from an in-app icon catalog.
 - Category is required when adding a transaction.
 - Month totals derived from transactions and cached per month; `balance` stays all-time.
 - Activity list expanded by default with a full-width `Hide activity` toggle to collapse it, sorted newest to oldest, paginated at 10 rows per page with `Load more`. The open/closed choice is respected when the selected month changes; only pagination resets.
 - Activity rows include category icon, category, date, type, and delete support.
+- Deleting a transaction requires a second confirmation: the delete icon opens a
+  dialog with a preview of the transaction, a warning that the action cannot be
+  undone, and `Cancel` / `Delete transaction` actions. Nothing is removed until
+  `Delete transaction` is pressed.
 - Adding a transaction jumps the month selector to the transaction month.
 - Initial sample data seeded inside the current month (used when no valid local data exists).
 - Local persistence for categories and transactions in `localStorage` with a v2 schema.
@@ -128,11 +135,14 @@ and the default vertical logo no longer exist.
   `addCategory`, `getCategoriesByType`, `getCategoryById`,
   `getTransactionsByMonth`, `getMonthTotals`, `transactionMonths`, and
   `availableMonths` are the composable's public API.
-- `useCategoryDialog.ts` holds shared UI state for opening the category dialog from the drawer/menu.
+- `useCategoryDialog.ts` holds shared UI state for opening the category dialog from the floating action menu.
 - `IndexPage.vue` consumes the composable and owns the selected month, the
-  collapsed activity state, pagination, the transaction form, and the category
-  dialog UI logic.
-- `MainLayout.vue` contains navigation/UI shell logic and triggers the category dialog.
+  collapsed activity state, pagination, the transaction form (inside the
+  `New transaction` dialog opened by the floating action menu), the floating
+  action menu state, the category dialog UI logic, and the delete-confirmation
+  state (the pending transaction plus the dialog).
+- `MainLayout.vue` is a header-only shell: app bar, title, personal badge, and
+  the router view. It has no drawer and no page actions.
 
 ### Dates and time zones
 
@@ -217,7 +227,8 @@ These requirements remain the source of truth for the current scope:
 1. **Clean and adapt `MainLayout.vue`**
    - [x] Remove EssentialLinks, the `Quasar App` title, and the Quasar version.
    - [x] Clean, modern header with the `Money Manager` title.
-   - [x] Keep the drawer with Overview, Income, and Expenses, minimal and modern.
+   - [x] Side drawer removed; the layout is a header-only shell.
+   - [x] Floating action menu in the page holds the two create actions.
 
 2. **Types and in-memory logic**
    - [x] Create `src/types/transaction.ts` with the `Transaction` interface.
@@ -318,7 +329,6 @@ Changes that require explicit user confirmation:
 - Do not use pure black or neon gradients.
 - Mobile-first: no horizontal scroll, comfortable touch targets, and a
   max-width content shell.
-- Keep `scroll-margin-top` on drawer target sections.
 - Respect `prefers-reduced-motion`.
 - UI copy and documentation are written in English.
 
@@ -334,7 +344,7 @@ are read-only for product tasks.
 ## 11. Technical debt and possible next steps
 
 - Add unit tests for the composable, date helpers, month filtering, category validation, and form validations.
-- Evaluate real routes for Income and Expenses if the drawer should filter views.
+- Evaluate real routes for Income and Expenses if separate views are needed.
 - Allow choosing currency/locale instead of fixing `en-US` and `$`.
 - Convert router `.js` files to `.ts` for full consistency.
 - Visually adapt `ErrorNotFound.vue` to the current design system.
@@ -370,3 +380,13 @@ are read-only for product tasks.
 - 2026-12-11: Made the Activity panel expanded by default with a full-width
   collapse toggle; changing the month only resets pagination and keeps the
   open/closed state.
+- 2026-12-14: Added a delete confirmation dialog with a transaction preview so
+  removing a transaction requires a second, explicit confirmation.
+- 2026-12-14: Moved the quick entry form out of the page into a `New transaction`
+  modal opened by a bottom-right floating action button with a plus icon.
+- 2026-12-14: Removed the side drawer; the floating action button now expands
+  into `New transaction` and `Add category` actions, and the local-storage note
+  moved to the page footer.
+- 2026-12-14: Rewrote `README.md` with the current project state, setup and lint
+  commands, OpenCode skill installation, and Capacitor debug/release APK build
+  instructions.

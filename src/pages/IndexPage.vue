@@ -159,184 +159,6 @@
         </article>
       </section>
 
-      <section class="panel">
-        <div class="panel__head">
-          <div>
-            <p class="eyebrow">Quick entry</p>
-            <h2 class="panel__title">New transaction</h2>
-          </div>
-          <q-icon name="bolt" size="20px" class="panel__head-icon" />
-        </div>
-
-        <form class="quick-form" novalidate @submit.prevent="submitTransaction">
-          <div class="type-switch" role="group" aria-label="Transaction type">
-            <button
-              type="button"
-              class="type-switch__option"
-              :class="{
-                'is-active': draft.type === 'income',
-                'is-active--income': draft.type === 'income'
-              }"
-              :aria-pressed="draft.type === 'income'"
-              @click="draft.type = 'income'"
-            >
-              <q-icon name="south_west" size="18px" />
-              Income
-            </button>
-
-            <button
-              type="button"
-              class="type-switch__option"
-              :class="{
-                'is-active': draft.type === 'expense',
-                'is-active--expense': draft.type === 'expense'
-              }"
-              :aria-pressed="draft.type === 'expense'"
-              @click="draft.type = 'expense'"
-            >
-              <q-icon name="north_east" size="18px" />
-              Expense
-            </button>
-          </div>
-
-          <q-input
-            v-model="draft.title"
-            class="field"
-            outlined
-            label="Description"
-            placeholder="e.g. Groceries"
-            maxlength="60"
-            autocomplete="off"
-          />
-
-          <div class="field-row">
-            <q-input
-              v-model="draft.amount"
-              class="field"
-              outlined
-              type="number"
-              label="Amount"
-              placeholder="0.00"
-              prefix="$"
-              min="0"
-              step="0.01"
-              inputmode="decimal"
-            />
-
-            <q-input
-              v-model="draft.date"
-              class="field date-field"
-              outlined
-              label="Date"
-              readonly
-            >
-              <template #append>
-                <q-icon name="event" class="date-field__icon" />
-              </template>
-              <q-popup-proxy
-                cover
-                transition-show="scale"
-                transition-hide="scale"
-              >
-                <q-date
-                  v-model="draft.date"
-                  mask="YYYY-MM-DD"
-                  color="primary"
-                  class="mm-date-picker"
-                  minimal
-                >
-                  <div class="row items-center justify-end q-gutter-sm">
-                    <q-btn
-                      v-close-popup
-                      label="Today"
-                      color="primary"
-                      flat
-                      no-caps
-                      @click="draft.date = todayISO()"
-                    />
-                    <q-btn
-                      v-close-popup
-                      label="Done"
-                      color="primary"
-                      flat
-                      no-caps
-                    />
-                  </div>
-                </q-date>
-              </q-popup-proxy>
-            </q-input>
-          </div>
-
-          <q-select
-            v-model="draft.categoryId"
-            class="field"
-            outlined
-            :options="categoryOptions"
-            label="Category"
-            option-label="name"
-            option-value="id"
-            emit-value
-            map-options
-            behavior="menu"
-          >
-            <template #option="scope">
-              <q-item v-bind="scope.itemProps">
-                <q-item-section avatar class="category-option__avatar">
-                  <span
-                    class="category-icon"
-                    :class="
-                      draft.type === 'income' ? 'is-income' : 'is-expense'
-                    "
-                    aria-hidden="true"
-                    v-html="getCategoryIcon(scope.opt.icon).svg"
-                  />
-                </q-item-section>
-                <q-item-section>
-                  <q-item-label>{{ scope.opt.name }}</q-item-label>
-                </q-item-section>
-              </q-item>
-            </template>
-
-            <template #selected-item>
-              <div v-if="selectedCategory" class="category-selected">
-                <span
-                  class="category-icon category-icon--small"
-                  :class="draft.type === 'income' ? 'is-income' : 'is-expense'"
-                  aria-hidden="true"
-                  v-html="getCategoryIcon(selectedCategory.icon).svg"
-                />
-                <span>{{ selectedCategory.name }}</span>
-              </div>
-            </template>
-
-            <template #no-option>
-              <q-item>
-                <q-item-section class="text-grey-7">
-                  No categories available
-                </q-item-section>
-              </q-item>
-            </template>
-          </q-select>
-
-          <p class="category-hint">
-            Need a new category? Use
-            <span class="category-hint__action">Add category</span> from the
-            menu.
-          </p>
-
-          <q-btn
-            unelevated
-            no-caps
-            class="submit-btn full-width"
-            :color="draft.type === 'income' ? 'positive' : 'negative'"
-            :disable="!isDraftValid"
-            :icon="draft.type === 'income' ? 'add' : 'remove'"
-            :label="draft.type === 'income' ? 'Add income' : 'Add expense'"
-            type="submit"
-          />
-        </form>
-      </section>
-
       <section class="panel panel--list">
         <div class="panel__head">
           <div>
@@ -419,7 +241,7 @@
                 icon="delete_outline"
                 class="tx-item__delete"
                 aria-label="Delete transaction"
-                @click="removeTransaction(transaction.id)"
+                @click="requestDelete(transaction)"
               />
             </li>
           </TransitionGroup>
@@ -445,7 +267,240 @@
           />
         </div>
       </section>
+
+      <p class="storage-note">
+        <q-icon name="save" size="15px" />
+        <span>
+          Saved on this device. Clearing browser or app data will erase it.
+        </span>
+      </p>
     </div>
+
+    <q-page-sticky position="bottom-right" :offset="[20, 20]">
+      <q-fab
+        v-model="isQuickActionsOpen"
+        vertical-actions-align="right"
+        direction="up"
+        color="primary"
+        icon="add"
+        active-icon="close"
+        size="lg"
+        class="quick-fab"
+        aria-label="Quick actions"
+      >
+        <q-fab-action
+          color="primary"
+          text-color="white"
+          icon="receipt_long"
+          label="New transaction"
+          label-position="left"
+          @click="openTransactionDialog"
+        />
+
+        <q-fab-action
+          color="white"
+          text-color="primary"
+          icon="create_new_folder"
+          label="Add category"
+          label-position="left"
+          @click="handleAddCategory"
+        />
+      </q-fab>
+    </q-page-sticky>
+
+    <q-dialog v-model="isTransactionDialogOpen">
+      <q-card class="transaction-dialog">
+        <q-card-section class="transaction-dialog__head">
+          <div>
+            <p class="eyebrow">Quick entry</p>
+            <h3 class="transaction-dialog__title">New transaction</h3>
+          </div>
+          <q-btn
+            flat
+            round
+            dense
+            icon="close"
+            v-close-popup
+            aria-label="Close"
+          />
+        </q-card-section>
+
+        <q-card-section class="transaction-dialog__body">
+          <form
+            class="quick-form quick-form--dialog"
+            novalidate
+            @submit.prevent="submitTransaction"
+          >
+            <div class="type-switch" role="group" aria-label="Transaction type">
+              <button
+                type="button"
+                class="type-switch__option"
+                :class="{
+                  'is-active': draft.type === 'income',
+                  'is-active--income': draft.type === 'income'
+                }"
+                :aria-pressed="draft.type === 'income'"
+                @click="draft.type = 'income'"
+              >
+                <q-icon name="south_west" size="18px" />
+                Income
+              </button>
+
+              <button
+                type="button"
+                class="type-switch__option"
+                :class="{
+                  'is-active': draft.type === 'expense',
+                  'is-active--expense': draft.type === 'expense'
+                }"
+                :aria-pressed="draft.type === 'expense'"
+                @click="draft.type = 'expense'"
+              >
+                <q-icon name="north_east" size="18px" />
+                Expense
+              </button>
+            </div>
+
+            <q-input
+              v-model="draft.title"
+              class="field"
+              outlined
+              label="Description"
+              placeholder="e.g. Groceries"
+              maxlength="60"
+              autocomplete="off"
+            />
+
+            <div class="field-row">
+              <q-input
+                v-model="draft.amount"
+                class="field"
+                outlined
+                type="number"
+                label="Amount"
+                placeholder="0.00"
+                prefix="$"
+                min="0"
+                step="0.01"
+                inputmode="decimal"
+              />
+
+              <q-input
+                v-model="draft.date"
+                class="field date-field"
+                outlined
+                label="Date"
+                readonly
+              >
+                <template #append>
+                  <q-icon name="event" class="date-field__icon" />
+                </template>
+                <q-popup-proxy
+                  cover
+                  transition-show="scale"
+                  transition-hide="scale"
+                >
+                  <q-date
+                    v-model="draft.date"
+                    mask="YYYY-MM-DD"
+                    color="primary"
+                    class="mm-date-picker"
+                    minimal
+                  >
+                    <div class="row items-center justify-end q-gutter-sm">
+                      <q-btn
+                        v-close-popup
+                        label="Today"
+                        color="primary"
+                        flat
+                        no-caps
+                        @click="draft.date = todayISO()"
+                      />
+                      <q-btn
+                        v-close-popup
+                        label="Done"
+                        color="primary"
+                        flat
+                        no-caps
+                      />
+                    </div>
+                  </q-date>
+                </q-popup-proxy>
+              </q-input>
+            </div>
+
+            <q-select
+              v-model="draft.categoryId"
+              class="field"
+              outlined
+              :options="categoryOptions"
+              label="Category"
+              option-label="name"
+              option-value="id"
+              emit-value
+              map-options
+              behavior="menu"
+            >
+              <template #option="scope">
+                <q-item v-bind="scope.itemProps">
+                  <q-item-section avatar class="category-option__avatar">
+                    <span
+                      class="category-icon"
+                      :class="
+                        draft.type === 'income' ? 'is-income' : 'is-expense'
+                      "
+                      aria-hidden="true"
+                      v-html="getCategoryIcon(scope.opt.icon).svg"
+                    />
+                  </q-item-section>
+                  <q-item-section>
+                    <q-item-label>{{ scope.opt.name }}</q-item-label>
+                  </q-item-section>
+                </q-item>
+              </template>
+
+              <template #selected-item>
+                <div v-if="selectedCategory" class="category-selected">
+                  <span
+                    class="category-icon category-icon--small"
+                    :class="
+                      draft.type === 'income' ? 'is-income' : 'is-expense'
+                    "
+                    aria-hidden="true"
+                    v-html="getCategoryIcon(selectedCategory.icon).svg"
+                  />
+                  <span>{{ selectedCategory.name }}</span>
+                </div>
+              </template>
+
+              <template #no-option>
+                <q-item>
+                  <q-item-section class="text-grey-7">
+                    No categories available
+                  </q-item-section>
+                </q-item>
+              </template>
+            </q-select>
+
+            <p class="category-hint">
+              Need a new category? Open the + menu and choose
+              <span class="category-hint__action">Add category</span>.
+            </p>
+
+            <q-btn
+              unelevated
+              no-caps
+              class="submit-btn full-width"
+              :color="draft.type === 'income' ? 'positive' : 'negative'"
+              :disable="!isDraftValid"
+              :icon="draft.type === 'income' ? 'add' : 'remove'"
+              :label="draft.type === 'income' ? 'Add income' : 'Add expense'"
+              type="submit"
+            />
+          </form>
+        </q-card-section>
+      </q-card>
+    </q-dialog>
 
     <q-dialog v-model="isCategoryDialogOpen">
       <q-card class="category-dialog">
@@ -555,6 +610,84 @@
         </q-card-actions>
       </q-card>
     </q-dialog>
+
+    <q-dialog v-model="isDeleteDialogOpen">
+      <q-card class="delete-dialog">
+        <q-card-section class="delete-dialog__head">
+          <div class="delete-dialog__heading">
+            <span class="delete-dialog__icon">
+              <q-icon name="delete_outline" size="20px" />
+            </span>
+            <div>
+              <p class="eyebrow">Confirm deletion</p>
+              <h3 class="delete-dialog__title">Delete this transaction?</h3>
+            </div>
+          </div>
+          <q-btn
+            flat
+            round
+            dense
+            icon="close"
+            v-close-popup
+            aria-label="Cancel deletion"
+          />
+        </q-card-section>
+
+        <q-card-section class="delete-dialog__body">
+          <div v-if="transactionToDelete" class="delete-preview">
+            <span
+              class="tx-item__icon"
+              :class="
+                transactionToDelete.type === 'income'
+                  ? 'is-income'
+                  : 'is-expense'
+              "
+              aria-hidden="true"
+              v-html="
+                getCategoryIcon(categoryIconOf(transactionToDelete.categoryId))
+                  .svg
+              "
+            />
+            <div class="delete-preview__body">
+              <p class="delete-preview__title">
+                {{ transactionToDelete.title }}
+              </p>
+              <p class="delete-preview__meta">
+                {{ categoryNameOf(transactionToDelete.categoryId) }} ·
+                {{ formatDate(transactionToDelete.date) }}
+              </p>
+            </div>
+            <span
+              class="tx-item__amount"
+              :class="
+                transactionToDelete.type === 'income'
+                  ? 'is-income'
+                  : 'is-expense'
+              "
+            >
+              {{ formatSignedAmount(transactionToDelete) }}
+            </span>
+          </div>
+
+          <p class="delete-dialog__warning">
+            This action cannot be undone. The transaction will be removed from
+            your activity and your balance will update.
+          </p>
+        </q-card-section>
+
+        <q-card-actions align="right" class="delete-dialog__actions">
+          <q-btn flat no-caps label="Cancel" v-close-popup />
+          <q-btn
+            unelevated
+            no-caps
+            color="negative"
+            icon="delete_outline"
+            label="Delete transaction"
+            @click="confirmDelete"
+          />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
   </q-page>
 </template>
 
@@ -588,7 +721,8 @@ const {
   removeTransaction
 } = useMoneyManager()
 
-const { isCategoryDialogOpen, categoryDialogType } = useCategoryDialog()
+const { isCategoryDialogOpen, categoryDialogType, openCategoryDialog } =
+  useCategoryDialog()
 
 const currentMonth = currentMonthKey()
 const selectedMonth = ref(currentMonth)
@@ -606,6 +740,16 @@ const draft = reactive({
 const newCategoryName = ref('')
 const newCategoryIcon = ref('other')
 const categoryError = ref('')
+const isTransactionDialogOpen = ref(false)
+const isQuickActionsOpen = ref(false)
+const transactionToDelete = ref<Transaction | null>(null)
+
+const isDeleteDialogOpen = computed({
+  get: () => transactionToDelete.value !== null,
+  set: isOpen => {
+    if (!isOpen) transactionToDelete.value = null
+  }
+})
 
 const selectedMonthLabel = computed(() => formatMonthLabel(selectedMonth.value))
 
@@ -749,6 +893,23 @@ function saveCategory() {
   isCategoryDialogOpen.value = false
 }
 
+function openTransactionDialog() {
+  isQuickActionsOpen.value = false
+
+  const options = getCategoriesByType(draft.type)
+
+  if (!options.some(category => category.id === draft.categoryId)) {
+    draft.categoryId = options[0]?.id ?? null
+  }
+
+  isTransactionDialogOpen.value = true
+}
+
+function handleAddCategory() {
+  isQuickActionsOpen.value = false
+  openCategoryDialog(draft.type)
+}
+
 function submitTransaction() {
   const dateEpoch = isoToEpoch(draft.date)
 
@@ -779,6 +940,8 @@ function submitTransaction() {
   if (!options.some(category => category.id === draft.categoryId)) {
     draft.categoryId = options[0]?.id ?? null
   }
+
+  isTransactionDialogOpen.value = false
 }
 
 function formatSignedAmount(transaction: Transaction) {
@@ -786,11 +949,22 @@ function formatSignedAmount(transaction: Transaction) {
 
   return `${sign}${formatCurrency(transaction.amount)}`
 }
+
+function requestDelete(transaction: Transaction) {
+  transactionToDelete.value = transaction
+}
+
+function confirmDelete() {
+  if (!transactionToDelete.value) return
+
+  removeTransaction(transactionToDelete.value.id)
+  transactionToDelete.value = null
+}
 </script>
 
 <style scoped lang="scss">
 .money-page {
-  padding: clamp(18px, 4vw, 34px) clamp(16px, 4vw, 28px) 64px;
+  padding: clamp(18px, 4vw, 34px) clamp(16px, 4vw, 28px) 104px;
 }
 
 .page-shell {
@@ -798,11 +972,6 @@ function formatSignedAmount(transaction: Transaction) {
   gap: clamp(18px, 3vw, 26px);
   width: min(100%, 760px);
   margin: 0 auto;
-}
-
-.page-heading,
-.summary-card {
-  scroll-margin-top: 88px;
 }
 
 .page-heading {
@@ -1174,10 +1343,6 @@ function formatSignedAmount(transaction: Transaction) {
   font-size: 0.74rem;
 }
 
-.panel__head-icon {
-  color: var(--mm-primary);
-}
-
 .activity-bar {
   display: flex;
   margin-top: 14px;
@@ -1239,6 +1404,73 @@ function formatSignedAmount(transaction: Transaction) {
   display: grid;
   gap: 12px;
   margin-top: 16px;
+}
+
+.quick-form--dialog {
+  margin-top: 0;
+}
+
+.quick-fab {
+  box-shadow: 0 18px 30px -12px rgba(15, 118, 110, 0.55);
+}
+
+.quick-fab :deep(.q-fab__icon-holder) {
+  transition: transform 0.22s ease;
+}
+
+.quick-fab :deep(.q-fab__label) {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--mm-surface);
+  color: var(--mm-ink);
+  box-shadow: 0 10px 24px -14px rgba(24, 24, 27, 0.45);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.quick-fab :deep(.q-fab__actions .q-fab__action) {
+  box-shadow: 0 12px 24px -16px rgba(24, 24, 27, 0.5);
+}
+
+.storage-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  padding: 0 2px;
+  color: var(--mm-muted);
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.storage-note .q-icon {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--mm-primary);
+}
+
+.transaction-dialog {
+  width: min(100%, 460px);
+  border-radius: 22px;
+}
+
+.transaction-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.transaction-dialog__title {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.transaction-dialog__body {
+  padding-top: 0;
 }
 
 .type-switch {
@@ -1591,6 +1823,91 @@ function formatSignedAmount(transaction: Transaction) {
   padding: 0 16px 16px;
 }
 
+.delete-dialog {
+  width: min(100%, 420px);
+  border-radius: 22px;
+}
+
+.delete-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.delete-dialog__heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.delete-dialog__icon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 14px;
+  color: var(--mm-expense);
+  background: var(--mm-expense-soft);
+}
+
+.delete-dialog__title {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.delete-dialog__body {
+  display: grid;
+  gap: 14px;
+  padding-top: 0;
+}
+
+.delete-preview {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--mm-border);
+  border-radius: 16px;
+  background: #fafafa;
+}
+
+.delete-preview__body {
+  min-width: 0;
+}
+
+.delete-preview__title {
+  margin: 0;
+  overflow: hidden;
+  color: var(--mm-ink);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.delete-preview__meta {
+  margin: 3px 0 0;
+  color: var(--mm-muted);
+  font-size: 0.72rem;
+}
+
+.delete-dialog__warning {
+  margin: 0;
+  color: var(--mm-muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.delete-dialog__actions {
+  padding: 0 16px 16px;
+}
+
 .tx-enter-active,
 .tx-leave-active {
   transition:
@@ -1694,7 +2011,8 @@ function formatSignedAmount(transaction: Transaction) {
   .type-switch__option,
   .icon-picker__option,
   .month-switcher__reset,
-  .activity-toggle {
+  .activity-toggle,
+  .quick-fab :deep(.q-fab__icon-holder) {
     transition: none;
   }
 }
