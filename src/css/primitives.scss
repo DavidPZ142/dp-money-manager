@@ -1,0 +1,172 @@
+// Cross-component primitives shared by the page and its dialogs.
+// Loaded globally from quasar.config.js so every scoped component can reuse them.
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--mm-muted);
+}
+
+// Quasar field skin used by the dialog forms
+.field .q-field__control {
+  min-height: 46px;
+  border-radius: 14px;
+  background: #fafafa;
+}
+
+.field .q-field--outlined .q-field__control::before {
+  border-color: var(--mm-border);
+  border-style: solid;
+}
+
+.field .q-field--outlined .q-field__control::after {
+  border-style: solid;
+}
+
+.field .q-field--outlined.q-field--readonly .q-field__control::before {
+  border-style: solid;
+}
+
+.field .q-field__native {
+  font-variant-numeric: tabular-nums;
+}
+
+.field .q-field__label {
+  color: var(--mm-muted);
+  font-size: 0.82rem;
+}
+
+// Income/expense segmented switch
+.type-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #f4f4f5;
+}
+
+.type-switch--compact {
+  margin-bottom: 2px;
+}
+
+.type-switch__option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 11px;
+  color: var(--mm-muted);
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition:
+    transform 0.18s ease,
+    background-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.type-switch__option:active {
+  transform: scale(0.98);
+}
+
+.type-switch__option.is-active {
+  background: var(--mm-surface);
+  box-shadow: 0 1px 2px rgba(9, 9, 11, 0.08);
+}
+
+.type-switch__option.is-active--income {
+  color: var(--mm-income);
+}
+
+.type-switch__option.is-active--expense {
+  color: var(--mm-expense);
+}
+
+// Category icon tile
+.category-icon {
+  display: inline-grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--mm-muted);
+  background: #f4f4f5;
+}
+
+.category-icon svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+.category-icon--small {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+}
+
+.category-icon.is-income {
+  color: var(--mm-income);
+  background: var(--mm-income-soft);
+}
+
+.category-icon.is-expense {
+  color: var(--mm-expense);
+  background: var(--mm-expense-soft);
+}
+
+// Transaction row icon and amount, also used by the delete preview
+.tx-item__icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 12px;
+}
+
+.tx-item__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.tx-item__icon.is-income {
+  color: var(--mm-income);
+  background: var(--mm-income-soft);
+}
+
+.tx-item__icon.is-expense {
+  color: var(--mm-expense);
+  background: var(--mm-expense-soft);
+}
+
+.tx-item__amount {
+  font-family: var(--mm-font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tx-item__amount.is-income {
+  color: var(--mm-income);
+}
+
+.tx-item__amount.is-expense {
+  color: var(--mm-expense);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .type-switch__option {
+    transition: none;
+  }
+}

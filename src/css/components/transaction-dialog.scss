@@ -1,0 +1,95 @@
+// Styles for TransactionDialog.vue: new transaction modal and quick entry form.
+
+.transaction-dialog {
+  width: min(100%, 460px);
+  border-radius: 22px;
+}
+
+.transaction-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.transaction-dialog__title {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.transaction-dialog__body {
+  padding-top: 0;
+}
+
+.quick-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.quick-form--dialog {
+  margin-top: 0;
+}
+
+.date-field :deep(.q-field__native),
+.date-field :deep(.q-field__input) {
+  cursor: pointer;
+}
+
+.date-field__icon {
+  color: var(--mm-primary);
+}
+
+.mm-date-picker {
+  border-radius: 18px;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 10px;
+}
+
+.category-hint {
+  margin: -2px 2px 0;
+  color: var(--mm-muted);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.category-hint__action {
+  color: #3f3f46;
+  font-weight: 600;
+}
+
+.category-selected {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.category-option__avatar {
+  min-width: 34px;
+  padding-right: 8px;
+}
+
+.submit-btn {
+  height: 46px;
+  border-radius: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.submit-btn :deep(.q-btn__content) {
+  gap: 6px;
+}
+
+@media (max-width: 520px) {
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,3 +1,4 @@
+import type { TransactionType } from '@/types/transaction'
 import { monthKeyToEpoch } from '@/utils/date'
 
 const amountFormatter = new Intl.NumberFormat('en-US', {
@@ -22,6 +23,12 @@ export function formatCurrency(value: number) {
   const sign = safeValue < 0 ? '-' : ''
 
   return `${sign}$${amountFormatter.format(Math.abs(safeValue))}`
+}
+
+export function formatSignedCurrency(amount: number, type: TransactionType) {
+  const sign = type === 'income' ? '+' : '-'
+
+  return `${sign}${formatCurrency(amount)}`
 }
 
 export function formatDate(epoch: number) {

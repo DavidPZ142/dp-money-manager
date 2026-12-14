@@ -1,4 +1,4 @@
-﻿# Money Manager - Project guide for agents
+# Money Manager - Project guide for agents
 
 > Last updated: 2026-12-11
 > Status: functional local-first base, verified, with browser/device persistence.
@@ -81,10 +81,22 @@ npm run build
 src/
   App.vue
   boot/.gitkeep
+  components/ActivityPanel.vue
+  components/CategoryDialog.vue
+  components/DeleteTransactionDialog.vue
+  components/TransactionDialog.vue
   composables/useCategoryDialog.ts
   composables/useMoneyManager.ts
+  composables/useTransactionDialog.ts
   constants/categoryIcons.ts
   css/app.scss
+  css/components/activity-panel.scss
+  css/components/category-dialog.scss
+  css/components/delete-transaction-dialog.scss
+  css/components/transaction-dialog.scss
+  css/layouts/main-layout.scss
+  css/pages/index-page.scss
+  css/primitives.scss
   css/quasar.variables.scss
   layouts/MainLayout.vue
   pages/ErrorNotFound.vue
@@ -123,24 +135,44 @@ and the default vertical logo no longer exist.
 - Category SVG icons are defined in-app in `src/constants/categoryIcons.ts` (no
   external icon fetch/package). Each category stores an `icon` id.
 - Transactions reference a category through `categoryId`; name and icon are
-  resolved from the category list. Missing categories fall back to
-  "Uncategorized" and the `other` icon.
+  resolved from the category list through `getCategoryName(id)` and
+  `getCategoryIconId(id)`. Missing categories fall back to "Uncategorized" and
+  the `other` icon.
 - `totalIncome` is the sum of all transactions with `type: 'income'`.
 - `totalExpenses` is the sum of all transactions with `type: 'expense'`.
 - `balance` is `totalIncome - totalExpenses` and is independent of the month
   filter.
-- Amounts are rounded to two decimals.
+- Amounts are rounded to two decimals. `formatSignedCurrency(amount, type)` in
+  `src/utils/format.ts` renders the `+`/`-` prefixed amount used by the activity
+  list and the delete preview.
 - Transaction and category IDs are numeric and auto-incremental.
 - `addTransaction`, `addIncome`, `addExpense`, `removeTransaction`,
-  `addCategory`, `getCategoriesByType`, `getCategoryById`,
-  `getTransactionsByMonth`, `getMonthTotals`, `transactionMonths`, and
-  `availableMonths` are the composable's public API.
+  `addCategory`, `getCategoriesByType`, `getCategoryById`, `getCategoryName`,
+  `getCategoryIconId`, `getTransactionsByMonth`, `getMonthTotals`,
+  `transactionMonths`, and `availableMonths` are the composable's public API.
 - `useCategoryDialog.ts` holds shared UI state for opening the category dialog from the floating action menu.
-- `IndexPage.vue` consumes the composable and owns the selected month, the
-  collapsed activity state, pagination, the transaction form (inside the
-  `New transaction` dialog opened by the floating action menu), the floating
-  action menu state, the category dialog UI logic, and the delete-confirmation
-  state (the pending transaction plus the dialog).
+- `useTransactionDialog.ts` holds the quick-entry state shared by the dialog and
+  the page: the `draft` (type, title, amount, categoryId, date), `parsedAmount`,
+  `isDraftValid`, `categoryOptions`, `selectedCategory`, the open state, and the
+  category sync that runs when the type changes. `submitTransaction()` adds the
+  transaction, resets the form, closes the dialog, and returns the created month
+  key (or `null` when the draft is invalid).
+- `IndexPage.vue` is now an orchestrator: it owns the selected month, the month
+  menu, the floating action state, the all-time balance and the monthly summary
+  cards, plus the pending-delete transaction. It renders `ActivityPanel` and the
+  three dialogs, and switches the selected month when a transaction is created.
+- `ActivityPanel.vue` renders the activity panel for a given `monthKey` and its
+  transaction list. It owns the collapse state, the 10-rows pagination, and
+  resets pagination when the month changes; it emits `delete` with the selected
+  transaction.
+- `TransactionDialog.vue` owns the `New transaction` modal markup and form. It
+  emits `created(monthKey)` after a successful submit.
+- `CategoryDialog.vue` owns the `Add category` modal, its validation copy and
+  the icon picker. When the created type matches the draft type it preselects
+  the new category in the transaction draft.
+- `DeleteTransactionDialog.vue` owns the confirmation modal. It receives the
+  pending `transaction` prop and emits `close` / `confirm`; nothing is removed
+  until the page handles `confirm`.
 - `MainLayout.vue` is a header-only shell: app bar, title, personal badge, and
   the router view. It has no drawer and no page actions.
 
@@ -325,6 +357,16 @@ Changes that require explicit user confirmation:
 - Keep business logic out of templates.
 - Write comments only when needed, and always in English.
 - Use the `--mm-*` CSS tokens defined in `src/css/app.scss`.
+- Component styles do not live in the `.vue` files. Page, layout and component
+  styles go in `src/css/pages/<page>.scss`, `src/css/layouts/<layout>.scss` and
+  `src/css/components/<component>.scss`, and are pulled into the SFC with a
+  single `<style scoped lang="scss" src="..."></style>` reference, so scoping
+  and `:deep()` for Quasar internals keep working.
+- Classes reused by more than one component (`.eyebrow`, `.field`,
+  `.type-switch*`, `.category-icon*`, `.tx-item__icon`, `.tx-item__amount`) live
+  in `src/css/primitives.scss`. It is loaded globally from `quasar.config.js`,
+  so it uses plain selectors without `:deep()`. `app.scss` holds only design
+  tokens and base styles.
 - Neutral palette with a teal accent; green for income and red for expenses.
 - Do not use pure black or neon gradients.
 - Mobile-first: no horizontal scroll, comfortable touch targets, and a
@@ -387,6 +429,21 @@ are read-only for product tasks.
 - 2026-12-14: Removed the side drawer; the floating action button now expands
   into `New transaction` and `Add category` actions, and the local-storage note
   moved to the page footer.
+- 2026-12-14: Moved every `IndexPage.vue` style rule (~1050 lines) out of the
+  SFC into `src/css/pages/index-page.scss`, referenced with
+  `<style scoped lang="scss" src="../css/pages/index-page.scss">`, and grouped
+  the file in labeled sections (shell, heading, balance, month switcher,
+  summary, activity, FAB/form, dialogs, transitions, responsive). `scoped` and
+  `:deep()` are preserved, so the rendered CSS and the UI are unchanged.
+- 2026-12-14: Split the page UI into `ActivityPanel.vue` and the
+  `TransactionDialog`, `CategoryDialog` and `DeleteTransactionDialog`
+  components; added `useTransactionDialog.ts` for the shared quick-entry state,
+  the `getCategoryName`/`getCategoryIconId` helpers and `formatSignedCurrency`;
+  moved the `MainLayout` styles to `src/css/layouts/main-layout.scss`; and split
+  the page CSS per component with cross-component rules in
+  `src/css/primitives.scss`. Verified with lint, typecheck, build and a
+  headless-browser smoke test of the FAB, the three dialogs, the activity
+  toggle, and the add/delete flows.
 - 2026-12-14: Rewrote `README.md` with the current project state, setup and lint
   commands, OpenCode skill installation, and Capacitor debug/release APK build
   instructions.

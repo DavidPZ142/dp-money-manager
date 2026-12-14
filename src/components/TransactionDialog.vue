@@ -1,0 +1,217 @@
+<template>
+  <q-dialog v-model="isTransactionDialogOpen">
+    <q-card class="transaction-dialog">
+      <q-card-section class="transaction-dialog__head">
+        <div>
+          <p class="eyebrow">Quick entry</p>
+          <h3 class="transaction-dialog__title">New transaction</h3>
+        </div>
+        <q-btn flat round dense icon="close" v-close-popup aria-label="Close" />
+      </q-card-section>
+
+      <q-card-section class="transaction-dialog__body">
+        <form
+          class="quick-form quick-form--dialog"
+          novalidate
+          @submit.prevent="handleSubmit"
+        >
+          <div class="type-switch" role="group" aria-label="Transaction type">
+            <button
+              type="button"
+              class="type-switch__option"
+              :class="{
+                'is-active': draft.type === 'income',
+                'is-active--income': draft.type === 'income'
+              }"
+              :aria-pressed="draft.type === 'income'"
+              @click="draft.type = 'income'"
+            >
+              <q-icon name="south_west" size="18px" />
+              Income
+            </button>
+
+            <button
+              type="button"
+              class="type-switch__option"
+              :class="{
+                'is-active': draft.type === 'expense',
+                'is-active--expense': draft.type === 'expense'
+              }"
+              :aria-pressed="draft.type === 'expense'"
+              @click="draft.type = 'expense'"
+            >
+              <q-icon name="north_east" size="18px" />
+              Expense
+            </button>
+          </div>
+
+          <q-input
+            v-model="draft.title"
+            class="field"
+            outlined
+            label="Description"
+            placeholder="e.g. Groceries"
+            maxlength="60"
+            autocomplete="off"
+          />
+
+          <div class="field-row">
+            <q-input
+              v-model="draft.amount"
+              class="field"
+              outlined
+              type="number"
+              label="Amount"
+              placeholder="0.00"
+              prefix="$"
+              min="0"
+              step="0.01"
+              inputmode="decimal"
+            />
+
+            <q-input
+              v-model="draft.date"
+              class="field date-field"
+              outlined
+              label="Date"
+              readonly
+            >
+              <template #append>
+                <q-icon name="event" class="date-field__icon" />
+              </template>
+              <q-popup-proxy
+                cover
+                transition-show="scale"
+                transition-hide="scale"
+              >
+                <q-date
+                  v-model="draft.date"
+                  mask="YYYY-MM-DD"
+                  color="primary"
+                  class="mm-date-picker"
+                  minimal
+                >
+                  <div class="row items-center justify-end q-gutter-sm">
+                    <q-btn
+                      v-close-popup
+                      label="Today"
+                      color="primary"
+                      flat
+                      no-caps
+                      @click="draft.date = todayISO()"
+                    />
+                    <q-btn
+                      v-close-popup
+                      label="Done"
+                      color="primary"
+                      flat
+                      no-caps
+                    />
+                  </div>
+                </q-date>
+              </q-popup-proxy>
+            </q-input>
+          </div>
+
+          <q-select
+            v-model="draft.categoryId"
+            class="field"
+            outlined
+            :options="categoryOptions"
+            label="Category"
+            option-label="name"
+            option-value="id"
+            emit-value
+            map-options
+            behavior="menu"
+          >
+            <template #option="scope">
+              <q-item v-bind="scope.itemProps">
+                <q-item-section avatar class="category-option__avatar">
+                  <span
+                    class="category-icon"
+                    :class="
+                      draft.type === 'income' ? 'is-income' : 'is-expense'
+                    "
+                    aria-hidden="true"
+                    v-html="getCategoryIcon(scope.opt.icon).svg"
+                  />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>{{ scope.opt.name }}</q-item-label>
+                </q-item-section>
+              </q-item>
+            </template>
+
+            <template #selected-item>
+              <div v-if="selectedCategory" class="category-selected">
+                <span
+                  class="category-icon category-icon--small"
+                  :class="draft.type === 'income' ? 'is-income' : 'is-expense'"
+                  aria-hidden="true"
+                  v-html="getCategoryIcon(selectedCategory.icon).svg"
+                />
+                <span>{{ selectedCategory.name }}</span>
+              </div>
+            </template>
+
+            <template #no-option>
+              <q-item>
+                <q-item-section class="text-grey-7">
+                  No categories available
+                </q-item-section>
+              </q-item>
+            </template>
+          </q-select>
+
+          <p class="category-hint">
+            Need a new category? Open the + menu and choose
+            <span class="category-hint__action">Add category</span>.
+          </p>
+
+          <q-btn
+            unelevated
+            no-caps
+            class="submit-btn full-width"
+            :color="draft.type === 'income' ? 'positive' : 'negative'"
+            :disable="!isDraftValid"
+            :icon="draft.type === 'income' ? 'add' : 'remove'"
+            :label="draft.type === 'income' ? 'Add income' : 'Add expense'"
+            type="submit"
+          />
+        </form>
+      </q-card-section>
+    </q-card>
+  </q-dialog>
+</template>
+
+<script setup lang="ts">
+import { getCategoryIcon } from '@/constants/categoryIcons'
+import { useTransactionDialog } from '@/composables/useTransactionDialog'
+import { todayISO } from '@/utils/date'
+
+const emit = defineEmits<{
+  created: [monthKey: string]
+}>()
+
+const {
+  isTransactionDialogOpen,
+  draft,
+  isDraftValid,
+  categoryOptions,
+  selectedCategory,
+  submitTransaction
+} = useTransactionDialog()
+
+function handleSubmit() {
+  const monthKey = submitTransaction()
+
+  if (monthKey) emit('created', monthKey)
+}
+</script>
+
+<style
+  scoped
+  lang="scss"
+  src="../css/components/transaction-dialog.scss"
+></style>

@@ -159,9 +159,10 @@ src-capacitor\android\app\release\app-release.apk
 
 ```text
 src/
-  composables/      Shared state (money manager) and category dialog state
+  components/       Activity panel and transaction/category/delete dialogs
+  composables/      Shared state: money manager, dialog state, transaction draft
   constants/        In-app SVG icon catalog for categories
-  css/              Design tokens and global styles
+  css/              Design tokens, shared primitives and per-component styles
   layouts/          Header-only layout shell
   pages/            Overview page and not-found page
   types/            Transaction and category models

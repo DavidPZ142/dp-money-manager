@@ -1,0 +1,96 @@
+// Styles for CategoryDialog.vue: create category modal and icon picker.
+
+.category-dialog {
+  width: min(100%, 420px);
+  border-radius: 22px;
+}
+
+.category-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.category-dialog__title {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.category-dialog__body {
+  display: grid;
+  gap: 14px;
+  padding-top: 0;
+}
+
+.category-dialog__type,
+.category-dialog__label {
+  margin: 0;
+  color: var(--mm-muted);
+  font-size: 0.76rem;
+}
+
+.category-dialog__label {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.icon-picker {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.icon-picker__option {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--mm-border);
+  border-radius: 12px;
+  background: #fafafa;
+  cursor: pointer;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.icon-picker__option:hover {
+  border-color: #d4d4d8;
+}
+
+.icon-picker__option:active {
+  transform: scale(0.98);
+}
+
+.icon-picker__option.is-selected {
+  border-color: rgba(15, 118, 110, 0.45);
+  background: #f0fdfa;
+  box-shadow: inset 0 0 0 1px rgba(15, 118, 110, 0.25);
+}
+
+.category-dialog__error {
+  margin: 0;
+  color: var(--mm-expense);
+  font-size: 0.76rem;
+}
+
+.category-dialog__actions {
+  padding: 0 16px 16px;
+}
+
+@media (max-width: 520px) {
+  .icon-picker {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-picker__option {
+    transition: none;
+  }
+}

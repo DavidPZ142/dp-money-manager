@@ -412,6 +412,14 @@ export function useMoneyManager() {
     return categoryById.value.get(id)
   }
 
+  function getCategoryName(id: number) {
+    return categoryById.value.get(id)?.name ?? 'Uncategorized'
+  }
+
+  function getCategoryIconId(id: number) {
+    return categoryById.value.get(id)?.icon ?? 'other'
+  }
+
   function getTransactionsByMonth(monthKey: string) {
     return transactionsByMonth.value.get(monthKey) ?? EMPTY_TRANSACTIONS
   }
@@ -547,6 +555,8 @@ export function useMoneyManager() {
     addCategory,
     getCategoriesByType,
     getCategoryById,
+    getCategoryName,
+    getCategoryIconId,
     getTransactionsByMonth,
     getMonthTotals,
     addTransaction,
