@@ -1,6 +1,6 @@
 # Money Manager - Project guide for agents
 
-> Last updated: 2026-12-11
+> Last updated: 2026-12-14
 > Status: functional local-first base, verified, with browser/device persistence.
 > Maintenance: whenever code, configuration, UI, behavior, or scope changes,
 > update this document in the same change.
@@ -37,6 +37,9 @@ Implemented and working:
 
 - Clean header with the `Money Manager` title and a compact personal badge. The
   side drawer was removed; navigation is scroll-based on the single page.
+- Theme-aware inline SVG app logo (`APP_LOGO_SVG` in `src/constants/logo.ts`)
+  rendered in the page heading without a framing border, adapting its palette
+  for both light and dark modes via CSS custom properties.
 - Floating action button (plus icon) in the bottom-right corner. It expands into
   two actions: `New transaction` and `Add category`.
 - Quick form to add income or expenses, inside a `New transaction` modal opened
@@ -48,7 +51,7 @@ Implemented and working:
 - Modern date picker (Quasar QDate in a popup) compatible with browser, Android, and iOS/Capacitor.
 - Category selector filtered by transaction type (Income/Expense categories are separate).
 - **Add category** action in the floating action menu opens a dialog to create a category.
-- Category creation includes type selection, name, and a selectable SVG icon from an in-app icon catalog.
+- Category creation includes type selection, name, and a selectable SVG icon from an expanded in-app catalog of 46 consistent 24x24 icons.
 - Category is required when adding a transaction.
 - Month totals derived from transactions and cached per month; `balance` stays all-time.
 - Activity list expanded by default with a full-width `Hide activity` toggle to collapse it, sorted newest to oldest, paginated at 10 rows per page with `Load more`. The open/closed choice is respected when the selected month changes; only pagination resets.
@@ -89,6 +92,7 @@ src/
   composables/useMoneyManager.ts
   composables/useTransactionDialog.ts
   constants/categoryIcons.ts
+  constants/logo.ts
   css/app.scss
   css/components/activity-panel.scss
   css/components/category-dialog.scss
@@ -132,8 +136,13 @@ and the default vertical logo no longer exist.
   `incomeCategories`, `expenseCategories`, and `getCategoriesByType(...)`.
 - `addCategory(name, type, icon)` normalizes names, prevents case-insensitive
   duplicates within the same type, validates icon IDs, and persists the result.
-- Category SVG icons are defined in-app in `src/constants/categoryIcons.ts` (no
-  external icon fetch/package). Each category stores an `icon` id.
+- Category SVG icons are defined in-app in `src/constants/categoryIcons.ts` (46
+  icons on a 24x24 grid, no external icon fetch/package). Each category stores
+  an `icon` id, and `getCategoryIcon` falls back explicitly to `'other'`.
+- The app logo SVG is defined in `src/constants/logo.ts` (`APP_LOGO_SVG`) and
+  rendered inline in `IndexPage.vue` via `v-html`, using `--logo-*` CSS custom
+  properties in `src/css/pages/index-page.scss` so it adapts to light and dark
+  modes without an outer border or background box.
 - Transactions reference a category through `categoryId`; name and icon are
   resolved from the category list through `getCategoryName(id)` and
   `getCategoryIconId(id)`. Missing categories fall back to "Uncategorized" and
@@ -257,56 +266,56 @@ npm run build
 These requirements remain the source of truth for the current scope:
 
 1. **Clean and adapt `MainLayout.vue`**
-   - [x] Remove EssentialLinks, the `Quasar App` title, and the Quasar version.
-   - [x] Clean, modern header with the `Money Manager` title.
-   - [x] Side drawer removed; the layout is a header-only shell.
-   - [x] Floating action menu in the page holds the two create actions.
+  - [x] Remove EssentialLinks, the `Quasar App` title, and the Quasar version.
+  - [x] Clean, modern header with the `Money Manager` title.
+  - [x] Side drawer removed; the layout is a header-only shell.
+  - [x] Floating action menu in the page holds the two create actions.
 
 2. **Types and in-memory logic**
-   - [x] Create `src/types/transaction.ts` with the `Transaction` interface.
-   - [x] Create `src/composables/useMoneyManager.ts` with `totalIncome`,
+- [x] Create `src/types/transaction.ts` with the `Transaction` interface.
+  - [x] Create `src/composables/useMoneyManager.ts` with `totalIncome`,
          `totalExpenses`, `balance`, and a reactive transactions list.
-   - [x] Include sample data.
-   - [x] Include functions to add income, add expense, and remove a transaction.
+- [x] Include sample data.
+- [x] Include functions to add income, add expense, and remove a transaction.
 
 3. **Main interface in `IndexPage.vue`**
-   - [x] Modern, clean mobile UI with clear visual hierarchy.
-   - [x] Cards with soft corners, good spacing, and differentiated colors.
-   - [x] Highlighted summary with the Total balance.
-   - [x] Two compact cards for Income and Expenses.
-   - [x] Quick form to record in-memory transactions.
-   - [x] Immediate update of all three values.
-   - [x] Activity list with delete option.
+- [x] Modern, clean mobile UI with clear visual hierarchy.
+  - [x] Cards with soft corners, good spacing, and differentiated colors.
+  - [x] Highlighted summary with the Total balance.
+  - [x] Two compact cards for Income and Expenses.
+  - [x] Quick form to record in-memory transactions.
+  - [x] Immediate update of all three values.
+  - [x] Activity list with delete option.
 
 4. **Cleanup and quality**
-   - [x] No unused files from the default template.
-   - [x] No TypeScript or lint errors.
+- [x] No unused files from the default template.
+  - [x] No TypeScript or lint errors.
 
 5. **English-only language**
-   - [x] Code identifiers, UI copy, documentation, and **all code comments**
+- [x] Code identifiers, UI copy, documentation, and **all code comments**
          must be written in English.
 
 6. **Keep the project state document current**
-   - [x] Every change to code, configuration, UI, behavior, or scope must update
+- [x] Every change to code, configuration, UI, behavior, or scope must update
          this `AGENTS.md` in the same change.
 
 7. **UI component workflow**
-   - [x] Build/refactor UI components using the skill in `.agents/skills/` that
+- [x] Build/refactor UI components using the skill in `.agents/skills/` that
          applies to the requested component task (confirm the exact skill name
          when the request is ambiguous). Applied: `taste-design` for the
          category selector/button/dialog UI pass.
 
 8. **Date-first storage and month views**
-   - [x] Store each transaction by calendar day (epoch anchored to UTC midnight)
+- [x] Store each transaction by calendar day (epoch anchored to UTC midnight)
          and reference its category through `categoryId`.
-   - [x] Keep a derived month index and per-month totals without duplicating data.
-   - [x] All-time balance card with no income/expenses footer.
-   - [x] Month selector defaulting to the current month of the device.
-   - [x] Income/Expenses cards filtered by the selected month.
-   - [x] Activity list filtered by the selected month, expanded by default
+- [x] Keep a derived month index and per-month totals without duplicating data.
+- [x] All-time balance card with no income/expenses footer.
+- [x] Month selector defaulting to the current month of the device.
+- [x] Income/Expenses cards filtered by the selected month.
+- [x] Activity list filtered by the selected month, expanded by default
          with a full-width `Hide activity` toggle, sorted newest first, and
          paginated at 10 rows per page.
-   - [x] Month switcher on the right of the page header, with its dropdown only
+- [x] Month switcher on the right of the page header, with its dropdown only
          when more than one month has transactions.
 
 ## 8. What an agent can do
@@ -447,3 +456,8 @@ are read-only for product tasks.
 - 2026-12-14: Rewrote `README.md` with the current project state, setup and lint
   commands, OpenCode skill installation, and Capacitor debug/release APK build
   instructions.
+- 2026-12-14: Redesigned and expanded the in-app category SVG icon catalog in
+  `src/constants/categoryIcons.ts` to 46 consistent icons (with an explicit
+  `'other'` fallback in `getCategoryIcon`), and moved the page heading logo to a
+  theme-aware inline SVG constant (`src/constants/logo.ts`) with light/dark CSS
+  tokens and no outer border in `src/css/pages/index-page.scss`.

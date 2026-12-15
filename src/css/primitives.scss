@@ -17,16 +17,11 @@
   background: #fafafa;
 }
 
-.field .q-field--outlined .q-field__control::before {
-  border-color: var(--mm-border);
-  border-style: solid;
+.field.q-field--outlined .q-field__control::before {
+  border-color: var(--mm-border-ink);
 }
 
-.field .q-field--outlined .q-field__control::after {
-  border-style: solid;
-}
-
-.field .q-field--outlined.q-field--readonly .q-field__control::before {
+.field.q-field--outlined.q-field--readonly .q-field__control::before {
   border-style: solid;
 }
 
@@ -39,12 +34,18 @@
   font-size: 0.82rem;
 }
 
+// Category select dropdown
+.field-menu {
+  border: 1px solid var(--mm-border-ink);
+}
+
 // Income/expense segmented switch
 .type-switch {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
   padding: 4px;
+  border: 1px solid var(--mm-border-ink);
   border-radius: 14px;
   background: #f4f4f5;
 }

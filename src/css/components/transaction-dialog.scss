@@ -2,6 +2,7 @@
 
 .transaction-dialog {
   width: min(100%, 460px);
+  border: 1px solid var(--mm-border-ink);
   border-radius: 22px;
 }
 
@@ -44,6 +45,7 @@
 }
 
 .mm-date-picker {
+  border: 1px solid var(--mm-border-ink);
   border-radius: 18px;
 }
 

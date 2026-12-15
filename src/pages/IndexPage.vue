@@ -4,7 +4,14 @@
       <header id="overview" class="page-heading">
         <div class="page-heading__text">
           <p class="eyebrow">Overview</p>
-          <h1 class="page-title">Your money, in order</h1>
+          <h1 class="page-title">
+            <span
+              class="page-title__logo"
+              aria-hidden="true"
+              v-html="APP_LOGO_SVG"
+            />
+            <span class="page-title__text">Your money, in order</span>
+          </h1>
           <p class="page-subtitle">
             Track your balance, add transactions, and keep your finances clear.
           </p>
@@ -228,6 +235,7 @@ import { useTransactionDialog } from '@/composables/useTransactionDialog'
 import type { Transaction } from '@/types/transaction'
 import { currentMonthKey, shiftMonthKey } from '@/utils/date'
 import { formatCurrency, formatMonthLabel } from '@/utils/format'
+import { APP_LOGO_SVG } from '@/constants/logo'
 
 const {
   transactionMonths,

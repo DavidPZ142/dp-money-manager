@@ -4,7 +4,10 @@
   --mm-surface: #ffffff;
   --mm-ink: #18181b;
   --mm-muted: #71717a;
-  --mm-border: #e7e7ea;
+  // Hairline divider inside a surface (same ink, very low opacity)
+  --mm-border: rgba(24, 24, 27, 0.12);
+  // Visible 1px container outline
+  --mm-border-ink: #18181b;
   --mm-primary: #0f766e;
   --mm-income: #15803d;
   --mm-income-soft: #eaf7ee;

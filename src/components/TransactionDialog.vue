@@ -124,6 +124,7 @@
             emit-value
             map-options
             behavior="menu"
+            popup-content-class="field-menu"
           >
             <template #option="scope">
               <q-item v-bind="scope.itemProps">
