@@ -113,7 +113,10 @@
         </section>
       </header>
 
-      <section class="balance-card" aria-label="Total available balance">
+      <section
+        class="balance-card"
+        :aria-label="`Total balance for ${accountLabel}`"
+      >
         <div class="balance-card__top">
           <div class="balance-card__heading">
             <span class="balance-card__icon">
@@ -122,15 +125,12 @@
             <div>
               <p class="balance-card__label">Total balance</p>
               <p class="balance-card__caption">
-                All-time balance across every transaction
+                All-time balance in {{ accountLabel }}
               </p>
             </div>
           </div>
 
-          <span class="balance-card__pill">
-            <span class="balance-card__dot" />
-            All time
-          </span>
+          <AccountSwitcher @delete="requestAccountDelete" />
         </div>
 
         <p class="balance-card__amount" :class="{ 'is-negative': balance < 0 }">
@@ -168,6 +168,7 @@
 
       <ActivityPanel
         :month-key="selectedMonth"
+        :account-id="currentAccountId"
         :transactions="monthTransactions"
         @delete="requestDelete"
       />
@@ -214,36 +215,49 @@
 
     <TransactionDialog @created="selectMonth" />
     <CategoryDialog />
+    <AccountDialog />
 
     <DeleteTransactionDialog
       :transaction="transactionToDelete"
       @close="transactionToDelete = null"
       @confirm="confirmDelete"
     />
+
+    <DeleteAccountDialog
+      :account="accountToDelete"
+      @close="accountToDelete = null"
+      @confirm="confirmAccountDelete"
+    />
   </q-page>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import AccountDialog from '@/components/AccountDialog.vue'
+import AccountSwitcher from '@/components/AccountSwitcher.vue'
 import ActivityPanel from '@/components/ActivityPanel.vue'
 import CategoryDialog from '@/components/CategoryDialog.vue'
+import DeleteAccountDialog from '@/components/DeleteAccountDialog.vue'
 import DeleteTransactionDialog from '@/components/DeleteTransactionDialog.vue'
 import TransactionDialog from '@/components/TransactionDialog.vue'
 import { useCategoryDialog } from '@/composables/useCategoryDialog'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import { useTransactionDialog } from '@/composables/useTransactionDialog'
-import type { Transaction } from '@/types/transaction'
+import type { Account, Transaction } from '@/types/transaction'
 import { currentMonthKey, shiftMonthKey } from '@/utils/date'
 import { formatCurrency, formatMonthLabel } from '@/utils/format'
 import { APP_LOGO_SVG } from '@/constants/logo'
 
 const {
+  currentAccount,
+  currentAccountId,
   transactionMonths,
   availableMonths,
   balance,
   getMonthTotals,
   getTransactionsByMonth,
-  removeTransaction
+  removeTransaction,
+  removeAccount
 } = useMoneyManager()
 
 const { openCategoryDialog } = useCategoryDialog()
@@ -254,8 +268,13 @@ const currentMonth = currentMonthKey()
 const selectedMonth = ref(currentMonth)
 const isQuickActionsOpen = ref(false)
 const transactionToDelete = ref<Transaction | null>(null)
+const accountToDelete = ref<Account | null>(null)
 
 const selectedMonthLabel = computed(() => formatMonthLabel(selectedMonth.value))
+
+const accountLabel = computed(
+  () => currentAccount.value?.name ?? 'this account'
+)
 
 const canExpandMonthMenu = computed(() => transactionMonths.value.length > 1)
 
@@ -264,6 +283,11 @@ const monthTransactions = computed(() => {
 })
 
 const monthTotals = computed(() => getMonthTotals(selectedMonth.value))
+
+watch(currentAccountId, () => {
+  transactionToDelete.value = null
+  accountToDelete.value = null
+})
 
 function shiftSelectedMonth(delta: number) {
   selectedMonth.value = shiftMonthKey(selectedMonth.value, delta)
@@ -292,6 +316,17 @@ function confirmDelete() {
 
   removeTransaction(transactionToDelete.value.id)
   transactionToDelete.value = null
+}
+
+function requestAccountDelete(account: Account) {
+  accountToDelete.value = account
+}
+
+function confirmAccountDelete() {
+  if (!accountToDelete.value) return
+
+  removeAccount(accountToDelete.value.id)
+  accountToDelete.value = null
 }
 </script>
 

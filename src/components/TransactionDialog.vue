@@ -10,6 +10,20 @@
       </q-card-section>
 
       <q-card-section class="transaction-dialog__body">
+        <div v-if="currentAccount" class="transaction-dialog__account">
+          <span
+            class="category-icon category-icon--small"
+            aria-hidden="true"
+            v-html="getCategoryIcon(currentAccount.icon).svg"
+          />
+          <span>
+            Adding to
+            <strong class="transaction-dialog__account-name">{{
+              currentAccount.name
+            }}</strong>
+          </span>
+        </div>
+
         <form
           class="quick-form quick-form--dialog"
           novalidate
@@ -188,12 +202,15 @@
 
 <script setup lang="ts">
 import { getCategoryIcon } from '@/constants/categoryIcons'
+import { useMoneyManager } from '@/composables/useMoneyManager'
 import { useTransactionDialog } from '@/composables/useTransactionDialog'
 import { todayISO } from '@/utils/date'
 
 const emit = defineEmits<{
   created: [monthKey: string]
 }>()
+
+const { currentAccount } = useMoneyManager()
 
 const {
   isTransactionDialogOpen,

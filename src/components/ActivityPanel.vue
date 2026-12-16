@@ -112,6 +112,7 @@ const PAGE_SIZE = 10
 
 const props = defineProps<{
   monthKey: string
+  accountId: number
   transactions: Transaction[]
 }>()
 
@@ -134,12 +135,9 @@ const remainingCount = computed(() => {
   return Math.max(0, props.transactions.length - visibleCount.value)
 })
 
-watch(
-  () => props.monthKey,
-  () => {
-    visibleCount.value = PAGE_SIZE
-  }
-)
+watch([() => props.monthKey, () => props.accountId], () => {
+  visibleCount.value = PAGE_SIZE
+})
 
 function toggleActivity() {
   if (!isActivityOpen.value) {

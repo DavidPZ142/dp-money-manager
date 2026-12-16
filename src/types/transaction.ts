@@ -1,5 +1,21 @@
 ﻿export type TransactionType = 'income' | 'expense'
 
+export interface Account {
+  id: number
+  name: string
+  icon: string
+}
+
+export interface AccountDraft {
+  name: string
+  icon?: string
+}
+
+export interface AccountUpdate {
+  name?: string
+  icon?: string
+}
+
 export interface Category {
   id: number
   name: string

@@ -1,9 +1,17 @@
 ﻿import { computed, ref, watch } from 'vue'
 import {
+  ACCOUNT_NAME_MAX_LENGTH,
+  DEFAULT_ACCOUNT_ICON,
+  DEFAULT_ACCOUNT_ID,
+  DEFAULT_ACCOUNT_NAME
+} from '@/constants/accounts'
+import {
   DEFAULT_CATEGORY_ICON,
   getCategoryIcon
 } from '@/constants/categoryIcons'
 import type {
+  Account,
+  AccountUpdate,
   Category,
   MonthTotals,
   Transaction,
@@ -12,7 +20,6 @@ import type {
 } from '@/types/transaction'
 import {
   currentMonthKey,
-  epochInCurrentMonth,
   isValidCalendarEpoch,
   monthKeyFromEpoch,
   normalizeEpochDay,
@@ -21,6 +28,9 @@ import {
 
 const CATEGORIES_STORAGE_KEY = 'mm.categories.v2'
 const TRANSACTIONS_STORAGE_KEY = 'mm.transactions.v2'
+const ACCOUNTS_STORAGE_KEY = 'mm.accounts.v1'
+const CURRENT_ACCOUNT_STORAGE_KEY = 'mm.currentAccount.v1'
+const ACCOUNT_TRANSACTIONS_KEY_PREFIX = 'mm.transactions.v2.account.'
 const LEGACY_STORAGE_KEYS = ['mm.categories.v1', 'mm.transactions.v1']
 
 const EMPTY_TRANSACTIONS: Transaction[] = []
@@ -34,7 +44,7 @@ function isTransactionType(value: unknown): value is TransactionType {
   return value === 'income' || value === 'expense'
 }
 
-function normalizeCategoryName(value: unknown) {
+function normalizeName(value: unknown) {
   return typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : ''
 }
 
@@ -58,6 +68,14 @@ function sortTransactionsDesc(list: Transaction[]) {
   list.sort(compareTransactionsDesc)
 }
 
+function createDefaultAccount(): Account {
+  return {
+    id: DEFAULT_ACCOUNT_ID,
+    name: DEFAULT_ACCOUNT_NAME,
+    icon: DEFAULT_ACCOUNT_ICON
+  }
+}
+
 function createDefaultCategories(): Category[] {
   return [
     { id: 1, name: 'Salary', type: 'income', icon: 'salary' },
@@ -73,57 +91,15 @@ function createDefaultCategories(): Category[] {
   ]
 }
 
-function createDefaultTransactions(): Transaction[] {
-  const transactions: Transaction[] = [
-    {
-      id: 1,
-      title: 'Salary',
-      amount: 2450,
-      type: 'income',
-      categoryId: 1,
-      date: epochInCurrentMonth(9)
-    },
-    {
-      id: 2,
-      title: 'Groceries',
-      amount: 128.4,
-      type: 'expense',
-      categoryId: 5,
-      date: epochInCurrentMonth(4)
-    },
-    {
-      id: 3,
-      title: 'Freelance project',
-      amount: 480,
-      type: 'income',
-      categoryId: 2,
-      date: epochInCurrentMonth(2)
-    },
-    {
-      id: 4,
-      title: 'Transport',
-      amount: 36.5,
-      type: 'expense',
-      categoryId: 6,
-      date: epochInCurrentMonth(1)
-    },
-    {
-      id: 5,
-      title: 'Coffee',
-      amount: 12.75,
-      type: 'expense',
-      categoryId: 5,
-      date: epochInCurrentMonth(0)
-    }
-  ]
-
-  sortTransactionsDesc(transactions)
-
-  return transactions
-}
-
 function nextId(items: Array<{ id: number }>) {
   return items.reduce((maxId, item) => Math.max(maxId, item.id), 0) + 1
+}
+
+/** Returns the storage key that holds the transaction list of an account. */
+function accountTransactionsKey(accountId: number) {
+  return accountId === DEFAULT_ACCOUNT_ID
+    ? TRANSACTIONS_STORAGE_KEY
+    : `${ACCOUNT_TRANSACTIONS_KEY_PREFIX}${accountId}`
 }
 
 function canUseStorage() {
@@ -154,6 +130,16 @@ function saveStored(key: string, value: unknown) {
   }
 }
 
+function removeStored(key: string) {
+  if (!canUseStorage()) return
+
+  try {
+    window.localStorage.removeItem(key)
+  } catch {
+    // Ignore storage errors. Removing a key is best-effort cleanup.
+  }
+}
+
 function removeLegacyStorage() {
   if (!canUseStorage()) return
 
@@ -164,6 +150,43 @@ function removeLegacyStorage() {
   } catch {
     // Ignore storage errors. Legacy keys are optional cleanup only.
   }
+}
+
+function parseStoredAccounts(value: unknown): Account[] {
+  const accounts: Account[] = []
+  const seenIds = new Set<number>()
+  const seenNames = new Set<string>()
+
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      if (!item || typeof item !== 'object') continue
+
+      const record = item as Record<string, unknown>
+      const id = Number(record.id)
+      const name = normalizeName(record.name)
+
+      if (!Number.isInteger(id) || id <= 0 || !name || seenIds.has(id)) {
+        continue
+      }
+
+      const nameKey = name.toLowerCase()
+      if (seenNames.has(nameKey)) continue
+
+      seenIds.add(id)
+      seenNames.add(nameKey)
+      accounts.push({
+        id,
+        name,
+        icon: normalizeIconId(record.icon, DEFAULT_ACCOUNT_ICON)
+      })
+    }
+  }
+
+  if (!accounts.some(account => account.id === DEFAULT_ACCOUNT_ID)) {
+    accounts.unshift(createDefaultAccount())
+  }
+
+  return accounts.sort((a, b) => a.id - b.id)
 }
 
 function parseStoredCategories(value: unknown): Category[] | null {
@@ -177,7 +200,7 @@ function parseStoredCategories(value: unknown): Category[] | null {
 
     const record = item as Record<string, unknown>
     const id = Number(record.id)
-    const name = normalizeCategoryName(record.name)
+    const name = normalizeName(record.name)
     const type = record.type
 
     if (!Number.isInteger(id) || id <= 0 || !name || !isTransactionType(type)) {
@@ -247,31 +270,102 @@ function parseStoredTransactions(value: unknown): Transaction[] | null {
   return transactions
 }
 
+function removeOrphanAccountTransactions(accountIds: Set<number>) {
+  if (!canUseStorage()) return
+
+  try {
+    const orphanKeys: string[] = []
+
+    for (let index = 0; index < window.localStorage.length; index += 1) {
+      const key = window.localStorage.key(index)
+      if (!key || !key.startsWith(ACCOUNT_TRANSACTIONS_KEY_PREFIX)) continue
+
+      const accountId = Number(
+        key.slice(ACCOUNT_TRANSACTIONS_KEY_PREFIX.length)
+      )
+      if (!Number.isInteger(accountId) || !accountIds.has(accountId)) {
+        orphanKeys.push(key)
+      }
+    }
+
+    for (const key of orphanKeys) {
+      window.localStorage.removeItem(key)
+    }
+  } catch {
+    // Ignore storage errors. Orphan cleanup is optional maintenance.
+  }
+}
+
 const storedCategories = parseStoredCategories(
   loadStored<unknown>(CATEGORIES_STORAGE_KEY)
 )
-const storedTransactions = parseStoredTransactions(
-  loadStored<unknown>(TRANSACTIONS_STORAGE_KEY)
+const accounts = ref<Account[]>(
+  parseStoredAccounts(loadStored<unknown>(ACCOUNTS_STORAGE_KEY))
+)
+
+function loadTransactionsForAccount(account: Account) {
+  return (
+    parseStoredTransactions(
+      loadStored<unknown>(accountTransactionsKey(account.id))
+    ) ?? []
+  )
+}
+
+const initialTransactionsByAccount: Record<number, Transaction[]> = {}
+for (const account of accounts.value) {
+  initialTransactionsByAccount[account.id] = loadTransactionsForAccount(account)
+}
+
+const transactionsByAccount = ref<Record<number, Transaction[]>>(
+  initialTransactionsByAccount
+)
+
+const storedCurrentAccountId = Number(
+  loadStored<unknown>(CURRENT_ACCOUNT_STORAGE_KEY)
+)
+const currentAccountId = ref<number>(
+  accounts.value.some(account => account.id === storedCurrentAccountId)
+    ? storedCurrentAccountId
+    : DEFAULT_ACCOUNT_ID
 )
 
 const categories = ref<Category[]>(
   storedCategories ?? createDefaultCategories()
-)
-const transactions = ref<Transaction[]>(
-  storedTransactions ?? createDefaultTransactions()
 )
 
 if (!storedCategories) {
   saveStored(CATEGORIES_STORAGE_KEY, categories.value)
 }
 
-if (!storedTransactions) {
-  saveStored(TRANSACTIONS_STORAGE_KEY, transactions.value)
+saveStored(ACCOUNTS_STORAGE_KEY, accounts.value)
+saveStored(CURRENT_ACCOUNT_STORAGE_KEY, currentAccountId.value)
+
+for (const account of accounts.value) {
+  saveStored(
+    accountTransactionsKey(account.id),
+    transactionsByAccount.value[account.id]
+  )
 }
 
 removeLegacyStorage()
+removeOrphanAccountTransactions(
+  new Set(accounts.value.map(account => account.id))
+)
 
-let nextTransactionId = nextId(transactions.value)
+function highestTransactionId() {
+  let highest = 0
+
+  for (const list of Object.values(transactionsByAccount.value)) {
+    for (const transaction of list) {
+      if (transaction.id > highest) highest = transaction.id
+    }
+  }
+
+  return highest
+}
+
+let nextTransactionId = highestTransactionId() + 1
+let nextAccountId = nextId(accounts.value)
 let nextCategoryId = nextId(categories.value)
 
 watch(
@@ -283,9 +377,23 @@ watch(
 )
 
 watch(
-  transactions,
+  accounts,
   value => {
-    saveStored(TRANSACTIONS_STORAGE_KEY, value)
+    saveStored(ACCOUNTS_STORAGE_KEY, value)
+  },
+  { deep: true }
+)
+
+watch(currentAccountId, value => {
+  saveStored(CURRENT_ACCOUNT_STORAGE_KEY, value)
+})
+
+watch(
+  transactionsByAccount,
+  value => {
+    for (const [accountId, list] of Object.entries(value)) {
+      saveStored(accountTransactionsKey(Number(accountId)), list)
+    }
   },
   { deep: true }
 )
@@ -308,6 +416,21 @@ function findInsertIndex(list: Transaction[], transaction: Transaction) {
 }
 
 export function useMoneyManager() {
+  const currentAccount = computed(() => {
+    return (
+      accounts.value.find(account => account.id === currentAccountId.value) ??
+      accounts.value.find(account => account.id === DEFAULT_ACCOUNT_ID)
+    )
+  })
+
+  // Transactions of the active account. Every derived index below reads this
+  // list, so totals and month views are scoped to the selected account.
+  const transactions = computed(() => {
+    return (
+      transactionsByAccount.value[currentAccountId.value] ?? EMPTY_TRANSACTIONS
+    )
+  })
+
   const totalIncome = computed(() => {
     return roundCurrency(
       transactions.value.reduce((total, transaction) => {
@@ -404,6 +527,103 @@ export function useMoneyManager() {
     return categories.value.filter(category => category.type === 'expense')
   })
 
+  function getAccountById(id: number) {
+    return accounts.value.find(account => account.id === id)
+  }
+
+  function getAccountTransactions(id: number) {
+    return transactionsByAccount.value[id] ?? EMPTY_TRANSACTIONS
+  }
+
+  function getAccountTransactionCount(id: number) {
+    return getAccountTransactions(id).length
+  }
+
+  function getAccountBalance(id: number) {
+    return roundCurrency(
+      getAccountTransactions(id).reduce((total, transaction) => {
+        return transaction.type === 'income'
+          ? total + transaction.amount
+          : total - transaction.amount
+      }, 0)
+    )
+  }
+
+  function hasAccount(name: string, exceptId?: number) {
+    const normalizedName = normalizeName(name).toLowerCase()
+    if (!normalizedName) return false
+
+    return accounts.value.some(account => {
+      return (
+        account.id !== exceptId && account.name.toLowerCase() === normalizedName
+      )
+    })
+  }
+
+  function selectAccount(id: number) {
+    if (!accounts.value.some(account => account.id === id)) return false
+
+    currentAccountId.value = id
+    return true
+  }
+
+  function addAccount(name: string, icon = DEFAULT_ACCOUNT_ICON) {
+    const normalizedName = normalizeName(name)
+
+    if (!normalizedName || normalizedName.length > ACCOUNT_NAME_MAX_LENGTH) {
+      return null
+    }
+    if (hasAccount(normalizedName)) return null
+
+    const account: Account = {
+      id: nextAccountId++,
+      name: normalizedName,
+      icon: normalizeIconId(icon, DEFAULT_ACCOUNT_ICON)
+    }
+
+    accounts.value.push(account)
+    transactionsByAccount.value[account.id] = []
+    // Create the account's transaction list on disk immediately.
+    saveStored(accountTransactionsKey(account.id), [])
+    currentAccountId.value = account.id
+
+    return account
+  }
+
+  function updateAccount(id: number, updates: AccountUpdate) {
+    const account = getAccountById(id)
+    if (!account) return false
+
+    const nextName =
+      updates.name === undefined ? account.name : normalizeName(updates.name)
+
+    if (!nextName || nextName.length > ACCOUNT_NAME_MAX_LENGTH) return false
+    if (hasAccount(nextName, id)) return false
+
+    account.name = nextName
+
+    if (updates.icon !== undefined) {
+      account.icon = normalizeIconId(updates.icon, account.icon)
+    }
+
+    return true
+  }
+
+  function removeAccount(id: number) {
+    if (id === DEFAULT_ACCOUNT_ID) return false
+    if (!accounts.value.some(account => account.id === id)) return false
+
+    accounts.value = accounts.value.filter(account => account.id !== id)
+    delete transactionsByAccount.value[id]
+    removeStored(accountTransactionsKey(id))
+
+    if (currentAccountId.value === id) {
+      currentAccountId.value = DEFAULT_ACCOUNT_ID
+    }
+
+    return true
+  }
+
   function getCategoriesByType(type: TransactionType) {
     return categories.value.filter(category => category.type === type)
   }
@@ -429,7 +649,7 @@ export function useMoneyManager() {
   }
 
   function hasCategory(name: string, type: TransactionType) {
-    const normalizedName = normalizeCategoryName(name).toLowerCase()
+    const normalizedName = normalizeName(name).toLowerCase()
 
     return categories.value.some(category => {
       return (
@@ -439,7 +659,7 @@ export function useMoneyManager() {
   }
 
   function addCategory(name: string, type: TransactionType, icon = 'other') {
-    const normalizedName = normalizeCategoryName(name)
+    const normalizedName = normalizeName(name)
 
     if (!normalizedName || !isTransactionType(type)) return null
     if (hasCategory(normalizedName, type)) {
@@ -463,6 +683,16 @@ export function useMoneyManager() {
     categories.value.push(category)
 
     return category
+  }
+
+  function currentTransactions() {
+    const accountId = currentAccountId.value
+    const existing = transactionsByAccount.value[accountId]
+    if (existing) return existing
+
+    const list: Transaction[] = []
+    transactionsByAccount.value[accountId] = list
+    return list
   }
 
   function addTransaction(draft: TransactionDraft) {
@@ -496,11 +726,8 @@ export function useMoneyManager() {
       date
     }
 
-    transactions.value.splice(
-      findInsertIndex(transactions.value, transaction),
-      0,
-      transaction
-    )
+    const list = currentTransactions()
+    list.splice(findInsertIndex(list, transaction), 0, transaction)
 
     return true
   }
@@ -536,12 +763,19 @@ export function useMoneyManager() {
   }
 
   function removeTransaction(id: number) {
-    transactions.value = transactions.value.filter(
+    const accountId = currentAccountId.value
+    const list = transactionsByAccount.value[accountId]
+    if (!list) return
+
+    transactionsByAccount.value[accountId] = list.filter(
       transaction => transaction.id !== id
     )
   }
 
   return {
+    accounts,
+    currentAccountId,
+    currentAccount,
     transactions,
     categories,
     incomeCategories,
@@ -552,6 +786,14 @@ export function useMoneyManager() {
     totalIncome,
     totalExpenses,
     balance,
+    getAccountById,
+    getAccountBalance,
+    getAccountTransactionCount,
+    hasAccount,
+    selectAccount,
+    addAccount,
+    updateAccount,
+    removeAccount,
     addCategory,
     getCategoriesByType,
     getCategoryById,

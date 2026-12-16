@@ -25,6 +25,24 @@
   padding-top: 0;
 }
 
+.transaction-dialog__account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--mm-border);
+  border-radius: 12px;
+  background: #fafafa;
+  color: var(--mm-muted);
+  font-size: 0.76rem;
+}
+
+.transaction-dialog__account-name {
+  color: var(--mm-ink);
+  font-weight: 600;
+}
+
 .quick-form {
   display: grid;
   gap: 12px;

@@ -1,0 +1,87 @@
+// Styles for DeleteAccountDialog.vue: delete confirmation modal and preview.
+
+.delete-account-dialog {
+  width: min(100%, 420px);
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 22px;
+}
+
+.delete-account-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.delete-account-dialog__heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.delete-account-dialog__icon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 14px;
+  color: var(--mm-expense);
+  background: var(--mm-expense-soft);
+}
+
+.delete-account-dialog__title {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.delete-account-dialog__body {
+  display: grid;
+  gap: 14px;
+  padding-top: 0;
+}
+
+.delete-account-preview {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 16px;
+  background: #fafafa;
+}
+
+.delete-account-preview__body {
+  min-width: 0;
+}
+
+.delete-account-preview__name {
+  margin: 0;
+  overflow: hidden;
+  color: var(--mm-ink);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.delete-account-preview__meta {
+  margin: 3px 0 0;
+  color: var(--mm-muted);
+  font-size: 0.72rem;
+}
+
+.delete-account-dialog__warning {
+  margin: 0;
+  color: var(--mm-muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.delete-account-dialog__actions {
+  padding: 0 16px 16px;
+}

@@ -1,24 +1,31 @@
 # Money Manager - Project guide for agents
 
-> Last updated: 2026-12-14
-> Status: functional local-first base, verified, with browser/device persistence.
+> Last updated: 2026-12-16
+> Status: functional local-first base, verified, with browser/device persistence
+> and multiple accounts.
 > Maintenance: whenever code, configuration, UI, behavior, or scope changes,
 > update this document in the same change.
 
 ## 1. What this project is
 
 Money Manager is a mobile-first personal finance app built with Quasar 2, Vue 3
-(`<script setup lang="ts">`), TypeScript, and Vite. It lets users review an
-all-time balance, inspect income and expenses by month, add categorized
-transactions, create new categories (with an icon), and delete transactions.
+(`<script setup lang="ts">`), TypeScript, and Vite. It lets users manage several
+accounts, each with its own transaction list, review an all-time balance per
+account, inspect income and expenses by month, add categorized transactions,
+create new categories (with an icon), and delete transactions.
 
-Transactions and categories are stored locally in `localStorage` (browser and
-Capacitor WebView/APK) so data persists across reloads/restarts until browser or
-app storage is cleared. There is no backend, authentication, or remote sync.
+Every account has its own transaction list; the default account (`Main account`)
+is the one backed by the original `mm.transactions.v2` key. Categories are
+shared across all accounts.
+
+Transactions, accounts, and categories are stored locally in `localStorage`
+(browser and Capacitor WebView/APK) so data persists across reloads/restarts
+until browser or app storage is cleared. There is no backend, authentication,
+or remote sync.
 
 The month selector defaults to the current month of the device, filters the
-Income/Expenses cards and the Activity list, and never changes the all-time
-balance.
+Income/Expenses cards and the Activity list for the active account, and never
+changes the all-time balance.
 
 ## 2. Tech stack
 
@@ -45,9 +52,12 @@ Implemented and working:
 - Quick form to add income or expenses, inside a `New transaction` modal opened
   from the floating action menu. The form is no longer an inline panel on the
   page.
-- All-time total balance card aligned with the same surface/border/icon system as other summary components. It no longer lists income/expenses under a separator.
+- All-time total balance card aligned with the same surface/border/icon system as other summary components. It no longer lists income/expenses under a separator. The card shows the active account name in its caption and its top-right corner holds the account switcher chip (replacing the old "All time" dot pill).
+- Multiple accounts: the account chip opens a menu listing every account with its icon, name, and all-time balance. From the menu the user can switch account, create a new account (name + icon from the in-app catalog), edit any account's name/icon, and delete non-default accounts. The default account (`Main account`, icon `wallet`, id 1) always exists and cannot be deleted, but it can be renamed and re-iconized.
+- Deleting an account opens a confirmation dialog with the account preview, its transaction count and all-time balance, a warning that all its transactions will be permanently deleted, and `Cancel` / `Delete account` actions. Nothing is removed until `Delete account` is pressed. Deleting the active account falls back to the default account.
+- Creating an account creates its empty transaction list in storage immediately, selects it, and shows the empty state until transactions are added.
 - Month selector (previous/next arrows and a month pill) on the right side of the page header, level with the "Overview" eyebrow. It defaults to the current device month; the month menu is only expandable when more than one month has transactions, otherwise the pill is static. A styled "This month" chip appears when another month is selected.
-- Compact **Income** and **Expenses** cards that show totals for the selected month with semantic colors.
+- Compact **Income** and **Expenses** cards that show totals for the selected month of the active account with semantic colors.
 - Modern date picker (Quasar QDate in a popup) compatible with browser, Android, and iOS/Capacitor.
 - Category selector filtered by transaction type (Income/Expense categories are separate).
 - **Add category** action in the floating action menu opens a dialog to create a category.
@@ -61,10 +71,10 @@ Implemented and working:
   undone, and `Cancel` / `Delete transaction` actions. Nothing is removed until
   `Delete transaction` is pressed.
 - Adding a transaction jumps the month selector to the transaction month.
-- Initial sample data seeded inside the current month (used when no valid local data exists).
-- Local persistence for categories and transactions in `localStorage` with a v2 schema.
+- No sample data is seeded: every account, including the default one, starts with an empty transaction list.
+- Local persistence for accounts, categories, and per-account transactions in `localStorage` with dedicated versioned keys (accounts v1, categories/transactions v2).
 - Currency, date, and month formatting with `Intl` and the `en-US` locale.
-- Empty state for the list, add/remove transitions, and a balance micro-animation.
+- Empty state for the list and add/remove transitions in the activity list. The old bottom-right dot pulse was removed when the account switcher replaced it.
 - UI note indicating local data is erased if browser/app storage is cleared.
 - `ErrorNotFound` page kept for unknown routes.
 - Design tokens centralized in `src/css/app.scss`.
@@ -84,18 +94,26 @@ npm run build
 src/
   App.vue
   boot/.gitkeep
+  components/AccountDialog.vue
+  components/AccountSwitcher.vue
   components/ActivityPanel.vue
   components/CategoryDialog.vue
+  components/DeleteAccountDialog.vue
   components/DeleteTransactionDialog.vue
   components/TransactionDialog.vue
+  composables/useAccountDialog.ts
   composables/useCategoryDialog.ts
   composables/useMoneyManager.ts
   composables/useTransactionDialog.ts
+  constants/accounts.ts
   constants/categoryIcons.ts
   constants/logo.ts
   css/app.scss
+  css/components/account-dialog.scss
+  css/components/account-switcher.scss
   css/components/activity-panel.scss
   css/components/category-dialog.scss
+  css/components/delete-account-dialog.scss
   css/components/delete-transaction-dialog.scss
   css/components/transaction-dialog.scss
   css/layouts/main-layout.scss
@@ -118,11 +136,33 @@ and the default vertical logo no longer exist.
 ## 5. Architecture and data flow
 
 - `useMoneyManager.ts` keeps shared state at module level.
-- State includes `transactions`, `categories`, and computed `totalIncome`,
-  `totalExpenses`, and `balance` (all-time).
-- `transactions` is the single canonical list, kept sorted by `date` descending
-  with `id` descending as tie-breaker. New transactions are inserted at the
-  correct position instead of sorting the whole list.
+- State includes `accounts` (id, name, icon), `currentAccountId`, a per-account
+  `transactionsByAccount` record, `categories`, and the derived `transactions`
+  list of the active account. `currentAccount` resolves the active account and
+  falls back to the default account.
+- Each account owns a canonical `Transaction[]` sorted by `date` descending with
+  `id` descending as tie-breaker. New transactions are inserted at the correct
+  position instead of sorting the whole list. Transaction IDs come from one
+  global counter (max id across all accounts + 1), so IDs never collide between
+  accounts.
+- `transactions` is a computed view of the active account's list. Every derived
+  index (`totalIncome`, `totalExpenses`, `balance`, `transactionsByMonth`,
+  `monthlyTotals`, `transactionMonths`, `availableMonths`) reads it, so totals
+  and month views are automatically scoped to the selected account.
+- Accounts are never stored on a transaction: the account is implied by which
+  list the transaction lives in (`mm.transactions.v2` for the default account,
+  `mm.transactions.v2.account.<id>` for every other account).
+- Account API: `accounts`, `currentAccountId`, `currentAccount`,
+  `getAccountById(id)`, `getAccountBalance(id)`, `getAccountTransactionCount(id)`,
+  `hasAccount(name, exceptId?)`, `selectAccount(id)`, `addAccount(name, icon)`,
+  `updateAccount(id, { name, icon })`, and `removeAccount(id)`. Names are
+  trimmed, whitespace-collapsed, limited to 24 characters, and unique
+  case-insensitively. Icons are validated against the catalog with `wallet` as
+  fallback. `removeAccount` rejects the default account, removes its storage
+  key, and falls back to the default when the deleted account was active.
+  `addAccount` creates the account's empty transaction list key and selects it.
+- Categories remain global (shared by all accounts). One category list, one
+  `mm.categories.v2` key.
 - `transactionsByMonth` is a derived `Map<'YYYY-MM', Transaction[]>` (references
   only, no duplicated records), so month filtering is O(1).
 - `monthlyTotals` is a derived `Map<'YYYY-MM', { income, expense }>` with totals
@@ -147,35 +187,56 @@ and the default vertical logo no longer exist.
   resolved from the category list through `getCategoryName(id)` and
   `getCategoryIconId(id)`. Missing categories fall back to "Uncategorized" and
   the `other` icon.
-- `totalIncome` is the sum of all transactions with `type: 'income'`.
-- `totalExpenses` is the sum of all transactions with `type: 'expense'`.
-- `balance` is `totalIncome - totalExpenses` and is independent of the month
-  filter.
+- `totalIncome` is the sum of all transactions of the active account with
+  `type: 'income'`. `totalExpenses` is the same for `type: 'expense'`.
+- `balance` is `totalIncome - totalExpenses` of the active account and is
+  independent of the month filter.
+- `getAccountBalance(id)` applies the same all-time rule to any account's list
+  (used by the account menu and the delete preview).
 - Amounts are rounded to two decimals. `formatSignedCurrency(amount, type)` in
   `src/utils/format.ts` renders the `+`/`-` prefixed amount used by the activity
   list and the delete preview.
-- Transaction and category IDs are numeric and auto-incremental.
-- `addTransaction`, `addIncome`, `addExpense`, `removeTransaction`,
-  `addCategory`, `getCategoriesByType`, `getCategoryById`, `getCategoryName`,
-  `getCategoryIconId`, `getTransactionsByMonth`, `getMonthTotals`,
-  `transactionMonths`, and `availableMonths` are the composable's public API.
+- Account, transaction, and category IDs are numeric and auto-incremental.
+- `transactions`, `addTransaction`, `addIncome`, `addExpense`,
+  `removeTransaction`, `addCategory`, `getCategoriesByType`, `getCategoryById`,
+  `getCategoryName`, `getCategoryIconId`, `getTransactionsByMonth`,
+  `getMonthTotals`, `transactionMonths`, and `availableMonths` keep their
+  original contract, now scoped to the active account where applicable.
 - `useCategoryDialog.ts` holds shared UI state for opening the category dialog from the floating action menu.
+- `useAccountDialog.ts` holds shared UI state for the account dialog: `isAccountDialogOpen`, `accountDialogMode` (`create` | `edit`), `accountDialogTargetId`, `openCreateAccount()`, `openEditAccount(id)`, and `closeAccountDialog()`.
 - `useTransactionDialog.ts` holds the quick-entry state shared by the dialog and
   the page: the `draft` (type, title, amount, categoryId, date), `parsedAmount`,
   `isDraftValid`, `categoryOptions`, `selectedCategory`, the open state, and the
   category sync that runs when the type changes. `submitTransaction()` adds the
-  transaction, resets the form, closes the dialog, and returns the created month
-  key (or `null` when the draft is invalid).
-- `IndexPage.vue` is now an orchestrator: it owns the selected month, the month
+  transaction to the active account, resets the form, closes the dialog, and
+  returns the created month key (or `null` when the draft is invalid).
+- `IndexPage.vue` is an orchestrator: it owns the selected month, the month
   menu, the floating action state, the all-time balance and the monthly summary
-  cards, plus the pending-delete transaction. It renders `ActivityPanel` and the
-  three dialogs, and switches the selected month when a transaction is created.
-- `ActivityPanel.vue` renders the activity panel for a given `monthKey` and its
-  transaction list. It owns the collapse state, the 10-rows pagination, and
-  resets pagination when the month changes; it emits `delete` with the selected
-  transaction.
-- `TransactionDialog.vue` owns the `New transaction` modal markup and form. It
-  emits `created(monthKey)` after a successful submit.
+  cards, plus the pending-delete transaction and pending-delete account. It
+  renders `ActivityPanel`, `AccountSwitcher`, and the dialogs
+  (`TransactionDialog`, `CategoryDialog`, `AccountDialog`,
+  `DeleteTransactionDialog`, `DeleteAccountDialog`), switches the selected month
+  when a transaction is created, and clears pending deletions when the active
+  account changes.
+- `AccountSwitcher.vue` renders the account chip inside the balance card and its
+  menu: one row per account with icon, name, all-time balance, edit button, and
+  delete button (default account excluded), plus a `New account` footer action.
+  Selecting a row switches the active account; edit/create use
+  `useAccountDialog`; delete is emitted to the page as `delete(account)`.
+- `AccountDialog.vue` owns the create/edit account modal: name input, icon
+  picker (shared `.icon-picker` primitives), duplicate validation copy, and
+  save/cancel actions. Creating selects the new account.
+- `DeleteAccountDialog.vue` owns the account deletion confirmation. It receives
+  the pending `account` prop, shows the transaction count and all-time balance,
+  and emits `close` / `confirm`; nothing is removed until the page handles
+  `confirm`.
+- `ActivityPanel.vue` renders the activity panel for a given `monthKey`,
+  `accountId`, and transaction list. It owns the collapse state and the 10-rows
+  pagination, and resets pagination when the month or the account changes; it
+  emits `delete` with the selected transaction.
+- `TransactionDialog.vue` owns the `New transaction` modal markup and form,
+  including a context line that names the active account. It emits
+  `created(monthKey)` after a successful submit.
 - `CategoryDialog.vue` owns the `Add category` modal, its validation copy and
   the icon picker. When the created type matches the draft type it preselects
   the new category in the transaction draft.
@@ -199,25 +260,48 @@ and the default vertical logo no longer exist.
   epoch only when saving. There is no time-of-day component.
 - `src/utils/date.ts` centralizes conversions: `todayISO`, `todayEpoch`,
   `isoToEpoch`, `epochToISO`, `normalizeEpochDay`, `monthKeyFromEpoch`,
-  `currentMonthKey`, `shiftMonthKey`, `monthKeyToEpoch`, and
-  `epochInCurrentMonth`.
+  `currentMonthKey`, `shiftMonthKey`, and `monthKeyToEpoch`.
 
 ### Persistence
 
-- Storage keys: `mm.categories.v2` and `mm.transactions.v2`.
+- Storage keys:
+  - `mm.accounts.v1`: `Account[]` (`id`, `name`, `icon`).
+  - `mm.currentAccount.v1`: id of the active account.
+  - `mm.categories.v2`: global categories, shared by all accounts.
+  - `mm.transactions.v2`: transactions of the default account (unchanged key,
+    so existing v2 data keeps working without migration).
+  - `mm.transactions.v2.account.<accountId>`: transactions of every non-default
+    account. The key is created (`[]`) as soon as the account is created.
 - On startup, stored JSON is loaded and validated.
-- If stored data is missing/invalid, defaults are seeded and saved.
-- Category/transaction records are normalized (including icon IDs) before use.
+- Accounts are normalized: positive unique ids, trimmed/collapsed names, icon
+  IDs validated against the catalog (`wallet` fallback), case-insensitive unique
+  names. If the default account (id 1) is missing it is re-inserted at the top.
+- `mm.currentAccount.v1` pointing to a missing account falls back to id 1.
+- Missing/invalid transaction data becomes an empty list for every account
+  (the default account included). No sample data is seeded.
+- Orphan `mm.transactions.v2.account.*` keys (not matching a stored account) are
+  removed on startup.
+- Category/transaction/account records are normalized (including icon IDs)
+  before use.
 - Legacy `mm.categories.v1` and `mm.transactions.v1` keys are removed on startup.
   The v2 change is a clean start; v1 data is intentionally not migrated.
-- Changes to categories/transactions are saved automatically.
+- Changes to accounts, the active account, categories, and transactions are saved
+  automatically through watchers. Deleting an account also removes its storage
+  key.
 - Storage read/write errors are handled safely (the app remains usable in memory).
-- Local data is device/browser specific and is erased if storage is cleared.
+- Local data is device/browser specific and is erased if storage is cleared. The
+  default account is recreated on the next start; other accounts are gone.
 
 ### Domain model
 
 ```ts
 type TransactionType = 'income' | 'expense'
+
+interface Account {
+  id: number
+  name: string
+  icon: string
+}
 
 interface Category {
   id: number
@@ -266,19 +350,22 @@ npm run build
 These requirements remain the source of truth for the current scope:
 
 1. **Clean and adapt `MainLayout.vue`**
-  - [x] Remove EssentialLinks, the `Quasar App` title, and the Quasar version.
-  - [x] Clean, modern header with the `Money Manager` title.
-  - [x] Side drawer removed; the layout is a header-only shell.
-  - [x] Floating action menu in the page holds the two create actions.
+
+- [x] Remove EssentialLinks, the `Quasar App` title, and the Quasar version.
+- [x] Clean, modern header with the `Money Manager` title.
+- [x] Side drawer removed; the layout is a header-only shell.
+- [x] Floating action menu in the page holds the two create actions.
 
 2. **Types and in-memory logic**
+
 - [x] Create `src/types/transaction.ts` with the `Transaction` interface.
   - [x] Create `src/composables/useMoneyManager.ts` with `totalIncome`,
-         `totalExpenses`, `balance`, and a reactive transactions list.
-- [x] Include sample data.
+        `totalExpenses`, `balance`, and a reactive transactions list.
+- [x] No sample data is seeded; every account starts with an empty list.
 - [x] Include functions to add income, add expense, and remove a transaction.
 
 3. **Main interface in `IndexPage.vue`**
+
 - [x] Modern, clean mobile UI with clear visual hierarchy.
   - [x] Cards with soft corners, good spacing, and differentiated colors.
   - [x] Highlighted summary with the Total balance.
@@ -288,35 +375,57 @@ These requirements remain the source of truth for the current scope:
   - [x] Activity list with delete option.
 
 4. **Cleanup and quality**
+
 - [x] No unused files from the default template.
   - [x] No TypeScript or lint errors.
 
 5. **English-only language**
+
 - [x] Code identifiers, UI copy, documentation, and **all code comments**
-         must be written in English.
+      must be written in English.
 
 6. **Keep the project state document current**
+
 - [x] Every change to code, configuration, UI, behavior, or scope must update
-         this `AGENTS.md` in the same change.
+      this `AGENTS.md` in the same change.
 
 7. **UI component workflow**
+
 - [x] Build/refactor UI components using the skill in `.agents/skills/` that
-         applies to the requested component task (confirm the exact skill name
-         when the request is ambiguous). Applied: `taste-design` for the
-         category selector/button/dialog UI pass.
+      applies to the requested component task (confirm the exact skill name
+      when the request is ambiguous). Applied: `taste-design` for the
+      category selector/button/dialog UI pass.
 
 8. **Date-first storage and month views**
+
 - [x] Store each transaction by calendar day (epoch anchored to UTC midnight)
-         and reference its category through `categoryId`.
+      and reference its category through `categoryId`.
 - [x] Keep a derived month index and per-month totals without duplicating data.
 - [x] All-time balance card with no income/expenses footer.
 - [x] Month selector defaulting to the current month of the device.
 - [x] Income/Expenses cards filtered by the selected month.
 - [x] Activity list filtered by the selected month, expanded by default
-         with a full-width `Hide activity` toggle, sorted newest first, and
-         paginated at 10 rows per page.
+      with a full-width `Hide activity` toggle, sorted newest first, and
+      paginated at 10 rows per page.
 - [x] Month switcher on the right of the page header, with its dropdown only
-         when more than one month has transactions.
+      when more than one month has transactions.
+
+9. **Multiple accounts**
+
+- [x] Keep `mm.transactions.v2` as the default account's transaction list and
+      add a default account (`id 1`) that always exists, even after storage is
+      cleared.
+- [x] Allow creating accounts with a name and an icon; creating an account
+      creates its empty transaction list key and selects it.
+- [x] Replace the balance card dot pill with an account chip that shows the
+      active account and opens an account menu.
+- [x] Allow switching account, editing any account's name/icon, and deleting
+      non-default accounts.
+- [x] Deleting an account requires a confirmation dialog that warns that all its
+      transactions will be permanently deleted; deleting the active account
+      falls back to the default.
+- [x] Scope `balance`, monthly totals, activity, and month menus to the active
+      account. Categories stay global.
 
 ## 8. What an agent can do
 
@@ -333,7 +442,7 @@ Without extra confirmation, within the current scope:
 
 Changes that require explicit user confirmation:
 
-- Backend/API, authentication, multi-user support, accounts, or synchronization.
+- Backend/API, authentication, multi-user support, or synchronization.
 - New production dependencies.
 - Switching away from Quasar/Vue or to another UI kit.
 - Changing currency, locale, or the data model incompatibly.
@@ -346,7 +455,9 @@ Changes that require explicit user confirmation:
 - Do not reintroduce template content, links, logos, or pages from Quasar.
 - Do not modify `.agents/skills/` or any skill resources.
 - Do not edit `node_modules/`, `.quasar/`, `dist/`, or generated files.
-- Do not remove or change `Transaction`/`Category` semantics without updating consumers.
+- Do not remove or change `Transaction`/`Category`/`Account` semantics without updating consumers.
+- Do not remove or bypass the default account invariant (id 1 always exists and cannot be deleted).
+- Do not mix transactions of different accounts in the same storage list or add `accountId` to `Transaction` without migrating storage and consumers.
 - Do not invent metrics, real financial data, or user information.
 - Do not change the calendar-day epoch representation, its UTC anchoring, or the
   local/UTC getter split without migrating data and UI.
@@ -372,10 +483,10 @@ Changes that require explicit user confirmation:
   single `<style scoped lang="scss" src="..."></style>` reference, so scoping
   and `:deep()` for Quasar internals keep working.
 - Classes reused by more than one component (`.eyebrow`, `.field`,
-  `.type-switch*`, `.category-icon*`, `.tx-item__icon`, `.tx-item__amount`) live
-  in `src/css/primitives.scss`. It is loaded globally from `quasar.config.js`,
-  so it uses plain selectors without `:deep()`. `app.scss` holds only design
-  tokens and base styles.
+  `.type-switch*`, `.category-icon*`, `.icon-picker*`, `.tx-item__icon`,
+  `.tx-item__amount`) live in `src/css/primitives.scss`. It is loaded globally
+  from `quasar.config.js`, so it uses plain selectors without `:deep()`.
+  `app.scss` holds only design tokens and base styles.
 - Neutral palette with a teal accent; green for income and red for expenses.
 - Do not use pure black or neon gradients.
 - Mobile-first: no horizontal scroll, comfortable touch targets, and a
@@ -401,9 +512,31 @@ are read-only for product tasks.
 - Visually adapt `ErrorNotFound.vue` to the current design system.
 - Add transaction editing, category management (rename/delete), or category colors when scope requires it.
 - Consider a year jump or direct month picker if the month menu grows long.
+- Evaluate transfers between accounts, a consolidated total across accounts, or account reordering when scope requires it.
 - Document a future v3 migration path if the persisted schema changes again.
 
 ## 12. Recent history
+
+- 2026-12-16: Removed the seeded sample transactions. A fresh start (or invalid
+  stored data) now gives every account, including the default one, an empty
+  transaction list. Removed `createDefaultTransactions` and the unused
+  `epochInCurrentMonth` date helper. Data already stored on a device is
+  untouched, so transactions seeded by earlier versions remain until deleted.
+- 2026-12-16: Added multiple accounts. `mm.accounts.v1` stores `{ id, name, icon }`
+  with an undeletable default account (`Main account`, id 1), `mm.currentAccount.v1`
+  stores the active account, the default account keeps `mm.transactions.v2`, and
+  every other account gets its own `mm.transactions.v2.account.<id>` list.
+  Replaced the balance card dot pill with `AccountSwitcher` (account chip + menu
+  with per-account all-time balance, switch, edit, delete, and `New account`),
+  added `AccountDialog` (create/edit name + icon) and `DeleteAccountDialog`
+  (confirmation with transaction count, balance, and destructive warning),
+  scoped balance/month totals/activity/month menu to the active account, reset
+  activity pagination on account change, showed the active account in the
+  transaction dialog, and moved the shared `.icon-picker` styles to
+  `primitives.scss` while making the icon-heavy dialogs scroll on small screens.
+  Verified with lint, typecheck, build, and a headless-Edge smoke test covering
+  create/edit/switch/delete flows, duplicate validation, persistence, fallback
+  to the default account, and storage clearing.
 
 - 2026-12-11: Built the product base: clean layout, drawer, in-memory finance
   composable, quick form, summary, list, currency/date formatting, design tokens,

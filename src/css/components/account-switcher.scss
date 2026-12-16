@@ -1,0 +1,159 @@
+// Styles for AccountSwitcher.vue: active account chip and account menu.
+
+.account-switcher {
+  flex: 0 0 auto;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.account-chip {
+  max-width: min(46vw, 230px);
+  min-height: 36px;
+  padding: 4px 8px 4px 5px;
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 999px;
+  background: #fafafa;
+  color: var(--mm-ink);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.account-chip :deep(.q-btn__content) {
+  min-width: 0;
+  gap: 7px;
+}
+
+.account-chip__icon {
+  display: inline-grid;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--mm-primary);
+  background: rgba(15, 118, 110, 0.1);
+}
+
+.account-chip__icon :deep(svg) {
+  display: block;
+  width: 15px;
+  height: 15px;
+}
+
+.account-chip__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-chip__chevron {
+  flex: 0 0 auto;
+  color: var(--mm-muted);
+}
+
+// Account menu
+.account-menu {
+  min-width: 276px;
+  max-width: min(92vw, 340px);
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 16px;
+  box-shadow: 0 24px 48px -28px rgba(24, 24, 27, 0.45);
+}
+
+.account-menu__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px 6px;
+}
+
+.account-menu__count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border: 1px solid var(--mm-border);
+  border-radius: 999px;
+  color: var(--mm-muted);
+  font-size: 0.66rem;
+  font-weight: 650;
+  text-align: center;
+}
+
+.account-menu__list {
+  padding: 4px 6px 6px;
+}
+
+.account-menu__item {
+  padding: 6px 8px;
+  border-radius: 11px;
+}
+
+.account-menu__item--active {
+  background: rgba(15, 118, 110, 0.07);
+}
+
+.account-menu__avatar {
+  min-width: 0;
+  padding-right: 10px;
+}
+
+.account-menu__name {
+  overflow: hidden;
+  color: var(--mm-ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-menu__item--active .account-menu__name {
+  color: var(--mm-primary);
+}
+
+.account-menu__balance {
+  margin-top: 1px;
+  color: var(--mm-muted);
+  font-family: var(--mm-font-mono);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.account-menu__balance.is-negative {
+  color: var(--mm-expense);
+}
+
+.account-menu__actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 2px;
+  padding-left: 6px;
+}
+
+.account-menu__action {
+  color: var(--mm-muted);
+}
+
+.account-menu__action:hover {
+  color: var(--mm-primary);
+  background: rgba(15, 118, 110, 0.08);
+}
+
+.account-menu__action--delete:hover {
+  color: var(--mm-expense);
+  background: var(--mm-expense-soft);
+}
+
+.account-menu__footer {
+  padding: 6px;
+  border-top: 1px solid var(--mm-border);
+}
+
+.account-menu__create {
+  width: 100%;
+  border-radius: 10px;
+  color: var(--mm-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}

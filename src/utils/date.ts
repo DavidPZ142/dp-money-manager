@@ -105,13 +105,6 @@ export function monthKeyToEpoch(monthKey: string) {
   return calendarDayToEpoch(Number(match[1]), Number(match[2]) - 1, 1)
 }
 
-export function epochInCurrentMonth(daysAgo: number) {
-  const now = new Date()
-  const day = Math.max(1, now.getDate() - daysAgo)
-
-  return calendarDayToEpoch(now.getFullYear(), now.getMonth(), day)
-}
-
 export function isValidCalendarEpoch(value: unknown): value is number {
   return (
     typeof value === 'number' &&
