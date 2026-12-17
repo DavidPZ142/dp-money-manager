@@ -1,8 +1,8 @@
 # Money Manager - Project guide for agents
 
 > Last updated: 2026-12-16
-> Status: functional local-first base, verified, with browser/device persistence
-> and multiple accounts.
+> Status: functional local-first base, verified, with browser/device persistence,
+> multiple accounts, and transaction export (CSV/JSON).
 > Maintenance: whenever code, configuration, UI, behavior, or scope changes,
 > update this document in the same change.
 
@@ -12,7 +12,8 @@ Money Manager is a mobile-first personal finance app built with Quasar 2, Vue 3
 (`<script setup lang="ts">`), TypeScript, and Vite. It lets users manage several
 accounts, each with its own transaction list, review an all-time balance per
 account, inspect income and expenses by month, add categorized transactions,
-create new categories (with an icon), and delete transactions.
+create new categories (with an icon), delete transactions, and export
+transactions to CSV or JSON by date range and account scope.
 
 Every account has its own transaction list; the default account (`Main account`)
 is the one backed by the original `mm.transactions.v2` key. Categories are
@@ -21,7 +22,9 @@ shared across all accounts.
 Transactions, accounts, and categories are stored locally in `localStorage`
 (browser and Capacitor WebView/APK) so data persists across reloads/restarts
 until browser or app storage is cleared. There is no backend, authentication,
-or remote sync.
+or remote sync. Exports are generated in memory from local data and downloaded
+(web, or Android 10+ directly into `Downloads`) or shared (older Android builds)
+as a file.
 
 The month selector defaults to the current month of the device, filters the
 Income/Expenses cards and the Activity list for the active account, and never
@@ -55,7 +58,7 @@ Implemented and working:
   rendered in the page heading without a framing border, adapting its palette
   for both light and dark modes via CSS custom properties.
 - Floating action button (plus icon) in the bottom-right corner. It expands into
-  two actions: `New transaction` and `Add category`.
+  three actions: `New transaction`, `Add category`, and `Export data`.
 - Quick form to add income or expenses, inside a `New transaction` modal opened
   from the floating action menu. The form is no longer an inline panel on the
   page.
@@ -78,6 +81,26 @@ Implemented and working:
   undone, and `Cancel` / `Delete transaction` actions. Nothing is removed until
   `Delete transaction` is pressed.
 - Adding a transaction jumps the month selector to the transaction month.
+- **Export data** action in the floating action menu opens the export dialog:
+  two format cards (`CSV` default, `JSON`), scope (`This account` default or
+  `All accounts`), date-range preset chips (`This month`, `Last month`,
+  `Last 3 months`, `This year`, `All time`), and two read-only date fields
+  (`Start date` / `End date`) each with its own Quasar date picker popup. The
+  default range is the current device month (first to last day). Picking a date
+  outside the opposite bound auto-corrects the other date; manual date edits
+  clear the preset highlight. `All time` uses the earliest and latest
+  transaction of the selected scope.
+- The export dialog shows a live summary (transaction count, accounts covered,
+  income/expense totals, and the resulting filename). An empty range shows
+  `No transactions in this range for the selected scope.` and disables the
+  primary action. The last used format is kept for the session; scope and range
+  reset to the active account and `This month` each time it opens.
+- Export files: CSV columns `account,title,amount,type,category,date` (UTF-8
+  BOM, CRLF, RFC 4180 quoting, chronological ascending), or a flat JSON array of
+  `{ account, title, amount, type, category, date }` objects. `date` is
+  `YYYY-MM-DD`; `amount` is a positive number and `type` carries the sign.
+  Filenames use `<account>_<from>_<to>.<ext>` (spaces/illegal characters become
+  `_`); all-account exports use `all_accounts_<from>_<to>.<ext>`.
 - No sample data is seeded: every account, including the default one, starts with an empty transaction list.
 - Local persistence for accounts, categories, and per-account transactions in `localStorage` with dedicated versioned keys (accounts v1, categories/transactions v2).
 - Currency, date, and month formatting with `Intl` and the `en-US` locale.
@@ -107,10 +130,12 @@ src/
   components/CategoryDialog.vue
   components/DeleteAccountDialog.vue
   components/DeleteTransactionDialog.vue
+  components/ExportDialog.vue
   components/ProfileDialog.vue
   components/TransactionDialog.vue
   composables/useAccountDialog.ts
   composables/useCategoryDialog.ts
+  composables/useExportDialog.ts
   composables/useMoneyManager.ts
   composables/useTransactionDialog.ts
   composables/useUserProfile.ts
@@ -124,6 +149,7 @@ src/
   css/components/category-dialog.scss
   css/components/delete-account-dialog.scss
   css/components/delete-transaction-dialog.scss
+  css/components/export-dialog.scss
   css/components/profile-dialog.scss
   css/components/transaction-dialog.scss
   css/layouts/main-layout.scss
@@ -135,9 +161,11 @@ src/
   pages/IndexPage.vue
   router/index.js
   router/routes.js
+  types/export.ts
   types/profile.ts
   types/transaction.ts
   utils/date.ts
+  utils/export.ts
   utils/format.ts
 ```
 
@@ -164,7 +192,8 @@ and the default vertical logo no longer exist.
   list the transaction lives in (`mm.transactions.v2` for the default account,
   `mm.transactions.v2.account.<id>` for every other account).
 - Account API: `accounts`, `currentAccountId`, `currentAccount`,
-  `getAccountById(id)`, `getAccountBalance(id)`, `getAccountTransactionCount(id)`,
+  `getAccountById(id)`, `getAccountTransactions(id)`,
+  `getAccountBalance(id)`, `getAccountTransactionCount(id)`,
   `hasAccount(name, exceptId?)`, `selectAccount(id)`, `addAccount(name, icon)`,
   `updateAccount(id, { name, icon })`, and `removeAccount(id)`. Names are
   trimmed, whitespace-collapsed, limited to 24 characters, and unique
@@ -226,9 +255,9 @@ and the default vertical logo no longer exist.
   cards, plus the pending-delete transaction and pending-delete account. It
   renders `ActivityPanel`, `AccountSwitcher`, and the dialogs
   (`TransactionDialog`, `CategoryDialog`, `AccountDialog`,
-  `DeleteTransactionDialog`, `DeleteAccountDialog`), switches the selected month
-  when a transaction is created, and clears pending deletions when the active
-  account changes.
+  `DeleteTransactionDialog`, `DeleteAccountDialog`, `ExportDialog`), switches
+  the selected month when a transaction is created, and clears pending
+  deletions when the active account changes.
 - `AccountSwitcher.vue` renders the account chip inside the balance card and its
   menu: one row per account with icon, name, all-time balance, edit button, and
   delete button (default account excluded), plus a `New account` footer action.
@@ -254,6 +283,34 @@ and the default vertical logo no longer exist.
 - `DeleteTransactionDialog.vue` owns the confirmation modal. It receives the
   pending `transaction` prop and emits `close` / `confirm`; nothing is removed
   until the page handles `confirm`.
+- `src/utils/export.ts` owns the export pipeline. `collectScopeTransactions`
+  gathers `{ account, transaction }` entries for the active account or every
+  account. `collectExportRows` filters inclusively by `fromISO`/`toISO`
+  (`isoToEpoch`), resolves account and category names, and sorts chronological
+  ascending by date then id. `toCsv` writes `account,title,amount,type,category,date`
+  with a UTF-8 BOM, CRLF line endings, and RFC 4180 quoting. `toJson` writes a
+  flat, 2-space indented array of `{ account, title, amount, type, category, date }`.
+  `buildExportFilename` builds `<account>_<from>_<to>.<ext>` or
+  `all_accounts_<from>_<to>.<ext>`, replacing whitespace and stripping illegal
+  filename characters into `_`. `downloadExport` first calls the local Android
+  Capacitor plugin `ExportSaver` (`ExportPlugin.java`) with the file bytes
+  encoded as base64. On Android 10+ the plugin writes the file to the public
+  `Downloads` folder through MediaStore and shows a confirmation toast; on
+  Android 9 and older it writes to the app cache and opens the system share
+  sheet through FileProvider. If the plugin is unavailable or fails,
+  `downloadExport` tries the Web Share sheet with a `File` when
+  `navigator.canShare` supports files, and finally falls back to a Blob and
+  temporary anchor download for regular browsers.
+- `useExportDialog.ts` holds shared export UI state: `isExportDialogOpen`,
+  `exportDialogFormat` (default `csv`; keeps the last used format for the
+  session), `openExportDialog(format?)`, and `closeExportDialog()`.
+- `ExportDialog.vue` owns the export modal: format and scope option cards,
+  preset chips, two read-only date fields with Quasar `q-date` popups, live
+  summary (count, included accounts, income/expense totals, filename preview),
+  empty state, and the export action. Inverted date picks auto-correct the
+  opposite bound, manual edits clear the preset highlight, and `All time` uses
+  the earliest/latest transaction of the selected scope. Opening resets scope to
+  `account` and range to `This month` while keeping the last format.
 - `MainLayout.vue` is a header-only shell: app bar, title, profile badge, the
   router view, and the `ProfileDialog` (mounted at layout level so the
   onboarding modal covers every route). The badge is a button that shows the
@@ -286,7 +343,8 @@ and the default vertical logo no longer exist.
   epoch only when saving. There is no time-of-day component.
 - `src/utils/date.ts` centralizes conversions: `todayISO`, `todayEpoch`,
   `isoToEpoch`, `epochToISO`, `normalizeEpochDay`, `monthKeyFromEpoch`,
-  `currentMonthKey`, `shiftMonthKey`, and `monthKeyToEpoch`.
+  `currentMonthKey`, `shiftMonthKey`, `monthKeyToEpoch`, and
+  `monthBoundsISO` (first and last calendar day of a month key).
 
 ### Persistence
 
@@ -459,6 +517,30 @@ These requirements remain the source of truth for the current scope:
 - [x] Scope `balance`, monthly totals, activity, and month menus to the active
       account. Categories stay global.
 
+10. **Export transactions**
+
+- [x] Add an `Export data` action to the floating action menu that opens the
+      export modal without adding routes or dependencies.
+- [x] Offer CSV (default) and JSON formats, with the last used format kept for
+      the session.
+- [x] Scope exports to the active account (default) or all accounts.
+- [x] Filter by inclusive date range with presets (`This month`, `Last month`,
+      `Last 3 months`, `This year`, `All time`) and two date fields
+      (`Start date` / `End date`) each with its own Quasar date picker popup;
+      default to the current device month and auto-correct inverted bounds.
+- [x] Show a live summary and filename preview; disable export when the
+      selection has no transactions.
+- [x] CSV: `account,title,amount,type,category,date` with UTF-8 BOM, CRLF, and
+      RFC 4180 escaping. JSON: flat array of objects with the same fields.
+      Dates are `YYYY-MM-DD` (UTC-anchored calendar days); amounts are positive
+      numbers and `type` carries the sign.
+- [x] Filenames: `<account>_<from>_<to>.<csv|json>` or
+      `all_accounts_<from>_<to>.<csv|json>`, sanitized for the filesystem.
+- [x] Save exports in the Android APK through the local `ExportSaver` Capacitor
+      plugin (`Downloads` on Android 10+, share sheet on older versions), while
+      keeping Blob/anchor downloads for the web and the Web Share fallback, with
+      no new dependencies.
+
 ## 8. What an agent can do
 
 Without extra confirmation, within the current scope:
@@ -516,7 +598,8 @@ Changes that require explicit user confirmation:
   and `:deep()` for Quasar internals keep working.
 - Classes reused by more than one component (`.eyebrow`, `.field`,
   `.type-switch*`, `.category-icon*`, `.icon-picker*`, `.tx-item__icon`,
-  `.tx-item__amount`) live in `src/css/primitives.scss`. It is loaded globally
+  `.tx-item__amount`, `.date-field*`, `.mm-date-picker`) live in
+  `src/css/primitives.scss`. It is loaded globally
   from `quasar.config.js`, so it uses plain selectors without `:deep()`.
   `app.scss` holds only design tokens and base styles.
 - Neutral palette with a teal accent; green for income and red for expenses.
@@ -549,6 +632,33 @@ are read-only for product tasks.
 
 ## 12. Recent history
 
+- 2026-12-16: Fixed transaction export in the Android APK. Android WebView
+  cannot download `blob:` URLs through an anchor and often lacks file support in
+  `navigator.share`, so native builds now use a local Capacitor plugin
+  (`ExportPlugin.java`, registered in `MainActivity.java`, plugin id
+  `ExportSaver`). It receives base64 file bytes and on Android 10+ saves the
+  file directly to the public `Downloads` folder via MediaStore (with a toast)
+  or opens the system share sheet through FileProvider on older versions.
+  `downloadExport` in `utils/export.ts` calls the plugin first, then keeps the
+  Web Share and Blob/anchor fallbacks. Verified with lint, typecheck, web build,
+  `quasar build -m capacitor -T android --skip-pkg`, Gradle `assembleDebug`, and
+  a base64 round-trip check of the native bridge call.
+- 2026-12-16: Added transaction export. A third FAB action (`Export data`, icon
+  `file_download`) opens `ExportDialog`, offering CSV (default) or JSON, scope
+  `This account` or `All accounts`, date-range presets plus `Start date` /
+  `End date` fields with Quasar date popups (defaults to the current device
+  month, auto-corrects inverted bounds), a live count/totals/filename summary,
+  and an empty-state guard. Added `utils/export.ts` (filters, CSV with BOM/CRLF
+  and RFC 4180 escaping, flat JSON, sanitized filenames, Blob/anchor download
+  with native Web Share fallback), `types/export.ts`, `useExportDialog.ts`,
+  `ExportDialog.vue` and `export-dialog.scss`; exposed
+  `getAccountTransactions(id)` from `useMoneyManager`; added `monthBoundsISO`
+  to `utils/date.ts`; moved `.date-field` and `.mm-date-picker` primitives to
+  `primitives.scss`; updated `IndexPage.vue`. Filenames use
+  `<account>_<from>_<to>.<ext>` or `all_accounts_<from>_<to>.<ext>`. Verified
+  with lint, typecheck, build, utility assertions, and headless-Edge smoke tests
+  covering defaults, scope/format switching, presets, date auto-correction,
+  empty state, reopen reset, and downloaded CSV/JSON filenames and contents.
 - 2026-12-16: Added the local user profile (`mm.profile.v1`, `{ name }`,
   initialized empty). While the name is missing, a persistent `ProfileDialog`
   locks the app and only allows saving a non-empty name; the header badge shows

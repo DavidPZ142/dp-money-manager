@@ -39,6 +39,22 @@
   border: 1px solid var(--mm-border-ink);
 }
 
+// Read-only date fields with a popup calendar, shared by the transaction and
+// export dialogs
+.date-field .q-field__native,
+.date-field .q-field__input {
+  cursor: pointer;
+}
+
+.date-field__icon {
+  color: var(--mm-primary);
+}
+
+.mm-date-picker {
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 18px;
+}
+
 // Income/expense segmented switch
 .type-switch {
   display: grid;

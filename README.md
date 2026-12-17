@@ -2,8 +2,8 @@
 
 Mobile-first personal finance app built with Quasar 2, Vue 3, TypeScript, and
 Vite. It manages multiple accounts, tracks an all-time balance per account, shows
-income and expenses per month, and stores transactions, accounts, and categories
-locally on the device.
+income and expenses per month, exports transactions as CSV or JSON, and stores
+transactions, accounts, and categories locally on the device.
 
 There is no backend, authentication, or remote sync. Data lives in
 `localStorage` (browser and Capacitor WebView/APK) and is erased if the browser
@@ -22,8 +22,8 @@ or app storage is cleared.
   Expenses cards.
 - Month selector that defaults to the current device month and only opens a menu
   when more than one month has transactions.
-- Floating action button (`+`) that expands into `New transaction` and
-  `Add category`.
+- Floating action button (`+`) that expands into `New transaction`,
+  `Add category`, and `Export data`.
 - New transaction modal with type switch, description, amount, date picker, and
   category selection.
 - Category creation with an income/expense type, name, and an in-app SVG icon
@@ -31,6 +31,16 @@ or app storage is cleared.
 - Activity list filtered by month, expanded by default, sorted newest first, and
   paginated (`Load more`).
 - Delete flow with a confirmation dialog and a transaction preview.
+- Transaction export modal: CSV or JSON format, active-account or all-accounts
+  scope, date-range presets (`This month` default, `Last month`,
+  `Last 3 months`, `This year`, `All time`) plus two calendar date fields, live
+  count/totals and filename preview, and a disabled action when the range is
+  empty. On the web, files download as `<account>_<start>_<end>.<ext>` or
+  `all_accounts_<start>_<end>.<ext>`; CSV columns are
+  `account,title,amount,type,category,date` with `YYYY-MM-DD` dates. In the
+  Android APK (10+) exports are saved directly to the device `Downloads` folder
+  through the local native `ExportSaver` plugin; older Android versions open
+  the system share sheet.
 - Local persistence with versioned keys: `mm.accounts.v1`, `mm.currentAccount.v1`,
   `mm.categories.v2`, `mm.transactions.v2` (default account), and
   `mm.transactions.v2.account.<id>` (other accounts).
@@ -169,14 +179,14 @@ src-capacitor\android\app\release\app-release.apk
 
 ```text
 src/
-  components/       Activity panel, account switcher, and transaction/category/account dialogs
-  composables/      Shared state: money manager, account/category dialog state, transaction draft
+  components/       Activity panel, account switcher, and transaction/category/account/export dialogs
+  composables/      Shared state: money manager, dialog state, and transaction draft
   constants/        Default account constants and the in-app SVG icon catalog
   css/              Design tokens, shared primitives and per-component styles
   layouts/          Header-only layout shell
   pages/            Overview page and not-found page
-  types/            Account, transaction, and category models
-  utils/            Date and formatting helpers
+  types/            Account, transaction, category, profile, and export models
+  utils/            Date, formatting, and export helpers
 src-capacitor/      Capacitor Android project
 ```
 

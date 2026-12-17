@@ -53,20 +53,6 @@
   margin-top: 0;
 }
 
-.date-field :deep(.q-field__native),
-.date-field :deep(.q-field__input) {
-  cursor: pointer;
-}
-
-.date-field__icon {
-  color: var(--mm-primary);
-}
-
-.mm-date-picker {
-  border: 1px solid var(--mm-border-ink);
-  border-radius: 18px;
-}
-
 .field-row {
   display: grid;
   grid-template-columns: 1.15fr 0.85fr;

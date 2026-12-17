@@ -105,6 +105,21 @@ export function monthKeyToEpoch(monthKey: string) {
   return calendarDayToEpoch(Number(match[1]), Number(match[2]) - 1, 1)
 }
 
+/** First and last calendar day of a month key as YYYY-MM-DD strings. */
+export function monthBoundsISO(monthKey: string) {
+  const match = MONTH_KEY_PATTERN.exec(monthKey)
+  const now = new Date()
+  const year = match ? Number(match[1]) : now.getFullYear()
+  const monthIndex = match ? Number(match[2]) - 1 : now.getMonth()
+  const lastDay = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate()
+  const month = pad(monthIndex + 1)
+
+  return {
+    start: `${year}-${month}-01`,
+    end: `${year}-${month}-${pad(lastDay)}`
+  }
+}
+
 export function isValidCalendarEpoch(value: unknown): value is number {
   return (
     typeof value === 'number' &&

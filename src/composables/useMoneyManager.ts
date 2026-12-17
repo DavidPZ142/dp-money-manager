@@ -787,6 +787,7 @@ export function useMoneyManager() {
     totalExpenses,
     balance,
     getAccountById,
+    getAccountTransactions,
     getAccountBalance,
     getAccountTransactionCount,
     hasAccount,

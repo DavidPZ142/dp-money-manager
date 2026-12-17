@@ -1,0 +1,292 @@
+// Styles for ExportDialog.vue: format, scope, date range and export summary.
+// Shared field and date picker styles live in src/css/primitives.scss.
+
+.export-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 520px);
+  max-height: min(92vh, 760px);
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 22px;
+}
+
+.export-dialog__head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.export-dialog__heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.export-dialog__icon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 14px;
+  color: var(--mm-primary);
+  background: rgba(15, 118, 110, 0.1);
+}
+
+.export-dialog__title {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.export-dialog__body {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 16px;
+  min-height: 0;
+  padding-top: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.export-dialog__label {
+  margin: 0 0 8px;
+  color: var(--mm-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+// Format and scope option cards
+.export-format,
+.export-scope {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.export-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 62px;
+  padding: 10px 12px;
+  border: 1px solid var(--mm-border);
+  border-radius: 16px;
+  background: #fafafa;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+}
+
+.export-option:hover {
+  border-color: rgba(24, 24, 27, 0.32);
+}
+
+.export-option:active {
+  transform: scale(0.99);
+}
+
+.export-option.is-selected {
+  border-color: var(--mm-primary);
+  background: #f0fdfa;
+  box-shadow: inset 0 0 0 1px var(--mm-primary);
+}
+
+.export-option__icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 11px;
+  color: var(--mm-muted);
+  background: #f4f4f5;
+}
+
+.export-option.is-selected .export-option__icon {
+  color: var(--mm-primary);
+  background: rgba(15, 118, 110, 0.12);
+}
+
+.export-option__icon--account {
+  background: transparent;
+}
+
+.export-option__body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.export-option__title {
+  color: var(--mm-ink);
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+.export-option__caption {
+  overflow: hidden;
+  color: var(--mm-muted);
+  font-size: 0.7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.export-option__check {
+  color: var(--mm-primary);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.export-option.is-selected .export-option__check {
+  opacity: 1;
+}
+
+// Date range presets and fields
+.export-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.export-preset {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--mm-border);
+  border-radius: 999px;
+  background: var(--mm-surface);
+  color: var(--mm-muted);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.export-preset:hover {
+  border-color: rgba(24, 24, 27, 0.3);
+  color: var(--mm-ink);
+}
+
+.export-preset.is-active {
+  border-color: var(--mm-primary);
+  background: rgba(15, 118, 110, 0.08);
+  color: var(--mm-primary);
+}
+
+.export-preset:active {
+  transform: scale(0.98);
+}
+
+.export-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+// Live summary of the selected range and scope
+.export-summary {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 16px;
+  background: #fafafa;
+}
+
+.export-summary.is-empty {
+  border-style: dashed;
+}
+
+.export-summary__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.export-summary__count {
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+.export-summary__accounts {
+  overflow: hidden;
+  color: var(--mm-muted);
+  font-size: 0.72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.export-summary__totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-family: var(--mm-font-mono);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.export-summary__totals .is-income {
+  color: var(--mm-income);
+}
+
+.export-summary__totals .is-expense {
+  color: var(--mm-expense);
+}
+
+.export-summary__filename {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--mm-muted);
+  font-size: 0.7rem;
+  line-height: 1.5;
+}
+
+.export-summary__filename strong {
+  color: var(--mm-ink);
+  font-family: var(--mm-font-mono);
+  font-weight: 600;
+}
+
+.export-summary__empty {
+  margin: 0;
+  color: var(--mm-muted);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.export-dialog__actions {
+  flex: 0 0 auto;
+  padding: 0 16px 16px;
+}
+
+@media (max-width: 520px) {
+  .export-format,
+  .export-scope,
+  .export-dates {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .export-option,
+  .export-option__check,
+  .export-preset {
+    transition: none;
+  }
+}

@@ -210,12 +210,22 @@
           label-position="left"
           @click="handleAddCategory"
         />
+
+        <q-fab-action
+          color="white"
+          text-color="primary"
+          icon="file_download"
+          label="Export data"
+          label-position="left"
+          @click="handleExportData"
+        />
       </q-fab>
     </q-page-sticky>
 
     <TransactionDialog @created="selectMonth" />
     <CategoryDialog />
     <AccountDialog />
+    <ExportDialog />
 
     <DeleteTransactionDialog
       :transaction="transactionToDelete"
@@ -239,8 +249,10 @@ import ActivityPanel from '@/components/ActivityPanel.vue'
 import CategoryDialog from '@/components/CategoryDialog.vue'
 import DeleteAccountDialog from '@/components/DeleteAccountDialog.vue'
 import DeleteTransactionDialog from '@/components/DeleteTransactionDialog.vue'
+import ExportDialog from '@/components/ExportDialog.vue'
 import TransactionDialog from '@/components/TransactionDialog.vue'
 import { useCategoryDialog } from '@/composables/useCategoryDialog'
+import { useExportDialog } from '@/composables/useExportDialog'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import { useTransactionDialog } from '@/composables/useTransactionDialog'
 import type { Account, Transaction } from '@/types/transaction'
@@ -261,6 +273,8 @@ const {
 } = useMoneyManager()
 
 const { openCategoryDialog } = useCategoryDialog()
+
+const { openExportDialog } = useExportDialog()
 
 const { draft, openTransactionDialog } = useTransactionDialog()
 
@@ -305,6 +319,11 @@ function handleNewTransaction() {
 function handleAddCategory() {
   isQuickActionsOpen.value = false
   openCategoryDialog(draft.type)
+}
+
+function handleExportData() {
+  isQuickActionsOpen.value = false
+  openExportDialog()
 }
 
 function requestDelete(transaction: Transaction) {
