@@ -1,0 +1,56 @@
+// Styles for ProfileDialog.vue: onboarding and edit profile modal.
+
+.profile-dialog {
+  width: min(100%, 420px);
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 22px;
+}
+
+.profile-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.profile-dialog__heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.profile-dialog__icon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 14px;
+  color: var(--mm-primary);
+  background: rgba(15, 118, 110, 0.12);
+}
+
+.profile-dialog__title {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.profile-dialog__body {
+  display: grid;
+  gap: 14px;
+  padding-top: 0;
+}
+
+.profile-dialog__copy {
+  margin: 0;
+  color: var(--mm-muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.profile-dialog__actions {
+  padding: 0 16px 16px;
+}

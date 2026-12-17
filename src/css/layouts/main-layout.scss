@@ -22,16 +22,31 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  max-width: 48vw;
   height: 30px;
   padding: 0 12px;
   border: 1px solid var(--mm-border-ink);
   border-radius: 999px;
   color: var(--mm-muted);
   background: var(--mm-surface);
+  font: inherit;
   font-size: 0.72rem;
   font-weight: 600;
+  cursor: pointer;
+}
+
+.app-header__badge:focus-visible {
+  outline: 2px solid var(--mm-primary);
+  outline-offset: 2px;
 }
 
 .app-header__badge .q-icon {
+  flex: 0 0 auto;
   color: var(--mm-primary);
+}
+
+.app-header__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

@@ -42,8 +42,15 @@ changes the all-time balance.
 
 Implemented and working:
 
-- Clean header with the `Money Manager` title and a compact personal badge. The
-  side drawer was removed; navigation is scroll-based on the single page.
+- Clean header with the `Money Manager` title and a compact profile badge
+  showing a `person` icon plus the stored profile name. Tapping the badge opens
+  the profile dialog in edit mode. The side drawer was removed; navigation is
+  scroll-based on the single page.
+- Local user profile (`mm.profile.v1`, `{ name }`) initialized empty. While the
+  name is missing, a persistent onboarding dialog (`ProfileDialog`) blocks the
+  app: it cannot be dismissed by ESC, backdrop, or close button, and only the
+  `Get started` action becomes available once a non-empty name is entered. The
+  badge falls back to `Personal` until a name is saved.
 - Theme-aware inline SVG app logo (`APP_LOGO_SVG` in `src/constants/logo.ts`)
   rendered in the page heading without a framing border, adapting its palette
   for both light and dark modes via CSS custom properties.
@@ -100,11 +107,13 @@ src/
   components/CategoryDialog.vue
   components/DeleteAccountDialog.vue
   components/DeleteTransactionDialog.vue
+  components/ProfileDialog.vue
   components/TransactionDialog.vue
   composables/useAccountDialog.ts
   composables/useCategoryDialog.ts
   composables/useMoneyManager.ts
   composables/useTransactionDialog.ts
+  composables/useUserProfile.ts
   constants/accounts.ts
   constants/categoryIcons.ts
   constants/logo.ts
@@ -115,6 +124,7 @@ src/
   css/components/category-dialog.scss
   css/components/delete-account-dialog.scss
   css/components/delete-transaction-dialog.scss
+  css/components/profile-dialog.scss
   css/components/transaction-dialog.scss
   css/layouts/main-layout.scss
   css/pages/index-page.scss
@@ -125,6 +135,7 @@ src/
   pages/IndexPage.vue
   router/index.js
   router/routes.js
+  types/profile.ts
   types/transaction.ts
   utils/date.ts
   utils/format.ts
@@ -243,8 +254,23 @@ and the default vertical logo no longer exist.
 - `DeleteTransactionDialog.vue` owns the confirmation modal. It receives the
   pending `transaction` prop and emits `close` / `confirm`; nothing is removed
   until the page handles `confirm`.
-- `MainLayout.vue` is a header-only shell: app bar, title, personal badge, and
-  the router view. It has no drawer and no page actions.
+- `MainLayout.vue` is a header-only shell: app bar, title, profile badge, the
+  router view, and the `ProfileDialog` (mounted at layout level so the
+  onboarding modal covers every route). The badge is a button that shows the
+  profile name and opens the profile dialog in edit mode. It has no drawer and
+  no page actions.
+- `useUserProfile.ts` keeps shared profile state at module level: `profile`
+  (`{ name }`), `profileName`, `hasProfile`, `profileDialogMode` (`onboarding`
+  | `edit`), `isProfileDialogOpen`, `setProfileName(name)` (normalized name,
+  trimmed, whitespace-collapsed, max 32 chars; rejects empty names),
+  `openProfileDialog()`, and `closeProfileDialog()` (refuses to close while
+  no name is stored). State initializes with the dialog open whenever the
+  stored profile is empty, and reopens onboarding if the profile becomes empty.
+- `ProfileDialog.vue` owns the onboarding/edit profile modal. In onboarding it
+  is persistent (no ESC, backdrop, or close button; no Cancel), the submit
+  action is disabled while the input is empty, and saving stores the name and
+  closes it. In edit mode it preloads the current name and offers close/cancel
+  and `Save changes`.
 
 ### Dates and time zones
 
@@ -272,6 +298,8 @@ and the default vertical logo no longer exist.
     so existing v2 data keeps working without migration).
   - `mm.transactions.v2.account.<accountId>`: transactions of every non-default
     account. The key is created (`[]`) as soon as the account is created.
+  - `mm.profile.v1`: `UserProfile` (`{ name }`). Starts empty (`{ name: '' }`)
+    when missing or invalid, which triggers the blocking onboarding dialog.
 - On startup, stored JSON is loaded and validated.
 - Accounts are normalized: positive unique ids, trimmed/collapsed names, icon
   IDs validated against the catalog (`wallet` fallback), case-insensitive unique
@@ -301,6 +329,10 @@ interface Account {
   id: number
   name: string
   icon: string
+}
+
+interface UserProfile {
+  name: string
 }
 
 interface Category {
@@ -517,6 +549,12 @@ are read-only for product tasks.
 
 ## 12. Recent history
 
+- 2026-12-16: Added the local user profile (`mm.profile.v1`, `{ name }`,
+  initialized empty). While the name is missing, a persistent `ProfileDialog`
+  locks the app and only allows saving a non-empty name; the header badge shows
+  the profile name next to the `person` icon and reopens the dialog in edit
+  mode when tapped. Added `types/profile.ts`, `useUserProfile.ts`,
+  `ProfileDialog.vue`, and its stylesheet.
 - 2026-12-16: Removed the seeded sample transactions. A fresh start (or invalid
   stored data) now gives every account, including the default one, an empty
   transaction list. Removed `createDefaultTransactions` and the unused
