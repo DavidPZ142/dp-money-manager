@@ -228,6 +228,24 @@
             No transactions in this range for the selected scope.
           </p>
         </div>
+
+        <div
+          v-if="errorMessage"
+          class="export-error"
+          role="alert"
+          aria-live="assertive"
+        >
+          <q-icon
+            name="error_outline"
+            size="20px"
+            class="export-error__icon"
+            aria-hidden="true"
+          />
+          <div class="export-error__body">
+            <p class="export-error__title">Export failed</p>
+            <p class="export-error__message">{{ errorMessage }}</p>
+          </div>
+        </div>
       </q-card-section>
 
       <q-card-actions align="right" class="export-dialog__actions">
@@ -238,7 +256,8 @@
           color="primary"
           icon="file_download"
           :label="exportLabel"
-          :disable="!canExport"
+          :loading="isExporting"
+          :disable="!canExport || isExporting"
           @click="handleExport"
         />
       </q-card-actions>
@@ -310,6 +329,8 @@ const scope = ref<ExportScope>('account')
 const activePreset = ref<ExportPreset | 'custom'>('this-month')
 const fromISO = ref(initialRange.start)
 const toISO = ref(initialRange.end)
+const isExporting = ref(false)
+const errorMessage = ref('')
 
 const rows = computed(() => {
   return collectExportRows({
@@ -449,17 +470,28 @@ function selectScope(value: ExportScope) {
   if (activePreset.value === 'all-time') applyPreset('all-time')
 }
 
-function handleExport() {
-  if (!canExport.value) return
+async function handleExport() {
+  if (!canExport.value || isExporting.value) return
 
   const content =
     format.value === 'csv' ? toCsv(rows.value) : toJson(rows.value)
 
-  void downloadExport(content, filename.value, format.value)
-  closeExportDialog()
+  errorMessage.value = ''
+  isExporting.value = true
+
+  try {
+    await downloadExport(content, filename.value, format.value)
+    closeExportDialog()
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : String(error)
+  } finally {
+    isExporting.value = false
+  }
 }
 
 watch(isExportDialogOpen, isOpen => {
+  errorMessage.value = ''
+  isExporting.value = false
   if (!isOpen) return
 
   scope.value = 'account'

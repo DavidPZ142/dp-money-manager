@@ -40,7 +40,8 @@ or app storage is cleared.
   `account,title,amount,type,category,date` with `YYYY-MM-DD` dates. In the
   Android APK (10+) exports are saved directly to the device `Downloads` folder
   through the local native `ExportSaver` plugin; older Android versions open
-  the system share sheet.
+  the system share sheet. If an export fails, the dialog stays open and shows an
+  `Export failed` notice with the specific reason.
 - Local persistence with versioned keys: `mm.accounts.v1`, `mm.currentAccount.v1`,
   `mm.categories.v2`, `mm.transactions.v2` (default account), and
   `mm.transactions.v2.account.<id>` (other accounts).

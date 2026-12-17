@@ -156,6 +156,7 @@ interface ExportSaverPlugin {
 
 interface CapacitorGlobal {
   isNativePlatform?: () => boolean
+  getPlatform?: () => string
   Plugins?: {
     ExportSaver?: ExportSaverPlugin
   }
@@ -172,10 +173,54 @@ function encodeBase64(content: string) {
   return btoa(binary)
 }
 
+function describeError(error: unknown) {
+  if (error instanceof Error) {
+    const name = error.name && error.name !== 'Error' ? error.name : ''
+    const message = error.message || name || 'Unknown error'
+    const base =
+      name && !message.startsWith(name) ? `${name}: ${message}` : message
+    const code = (error as Error & { code?: unknown }).code
+
+    return typeof code === 'string' && code ? `${base} (${code})` : base
+  }
+
+  if (typeof error === 'string') return error
+
+  if (error && typeof error === 'object') {
+    const record = error as Record<string, unknown>
+    const parts = ['message', 'errorMessage', 'code']
+      .map(key => record[key])
+      .filter(
+        (value): value is string =>
+          typeof value === 'string' && value.length > 0
+      )
+
+    if (parts.length > 0) return parts.join(' ')
+
+    try {
+      return JSON.stringify(error)
+    } catch {
+      return String(error)
+    }
+  }
+
+  return String(error)
+}
+
+function isAbortError(error: unknown) {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'name' in error &&
+    (error as { name?: unknown }).name === 'AbortError'
+  )
+}
+
 /**
  * Saves the file through the native Android plugin when available, then tries
  * the Web Share sheet, and finally falls back to a Blob/anchor download for
  * regular browsers. The Android WebView cannot download blob: URLs directly.
+ * Throws a descriptive error when every available method fails.
  */
 export async function downloadExport(
   content: string,
@@ -188,47 +233,75 @@ export async function downloadExport(
   const capacitor = (window as Window & { Capacitor?: CapacitorGlobal })
     .Capacitor
   const isNative = capacitor?.isNativePlatform?.() === true
-  const exportSaver = isNative ? capacitor?.Plugins?.ExportSaver : undefined
 
-  if (exportSaver) {
-    try {
-      await exportSaver.save({
-        filename,
-        mimeType: mime.split(';')[0],
-        base64: encodeBase64(content)
-      })
-      return
-    } catch {
-      // Fall through to the share sheet or browser download below.
+  if (isNative) {
+    const failures: string[] = []
+    const exportSaver = capacitor?.Plugins?.ExportSaver
+
+    if (exportSaver) {
+      try {
+        await exportSaver.save({
+          filename,
+          mimeType: mime.split(';')[0],
+          base64: encodeBase64(content)
+        })
+        return
+      } catch (error) {
+        failures.push(`Native Downloads save failed: ${describeError(error)}`)
+      }
+    } else {
+      failures.push(
+        'The native ExportSaver plugin is not available in this build.'
+      )
     }
+
+    if (typeof navigator.canShare === 'function') {
+      try {
+        const file = new File([content], filename, { type: mime })
+
+        if (navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: filename })
+            return
+          } catch (error) {
+            if (isAbortError(error)) return
+            failures.push(`System share sheet failed: ${describeError(error)}`)
+          }
+        } else {
+          failures.push(
+            'The system share sheet does not accept this file attachment.'
+          )
+        }
+      } catch (error) {
+        failures.push(
+          `Could not prepare the system share sheet: ${describeError(error)}`
+        )
+      }
+    } else {
+      failures.push('The system share sheet is not available in this WebView.')
+    }
+
+    const platform = capacitor?.getPlatform?.() || 'native'
+    throw new Error(
+      `Could not export ${filename} on ${platform}. ${failures.join(' ')}`
+    )
   }
 
-  const blob = new Blob([content], { type: mime })
-  const file = new File([blob], filename, { type: mime })
+  try {
+    const blob = new Blob([content], { type: mime })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
 
-  if (
-    isNative &&
-    typeof navigator.canShare === 'function' &&
-    navigator.canShare({ files: [file] })
-  ) {
-    try {
-      await navigator.share({ files: [file], title: filename })
-      return
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return
-    }
+    anchor.href = url
+    anchor.download = filename
+    anchor.rel = 'noopener'
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+
+    // Revoke on the next tick so the download can start.
+    window.setTimeout(() => URL.revokeObjectURL(url), 0)
+  } catch (error) {
+    throw new Error(`Could not download ${filename}: ${describeError(error)}`)
   }
-
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-
-  anchor.href = url
-  anchor.download = filename
-  anchor.rel = 'noopener'
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-
-  // Revoke on the next tick so the download can start.
-  window.setTimeout(() => URL.revokeObjectURL(url), 0)
 }

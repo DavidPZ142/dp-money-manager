@@ -270,6 +270,43 @@
   line-height: 1.5;
 }
 
+// Failure notice: keeps the dialog open and shows the most specific reason
+.export-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  border-radius: 16px;
+  background: var(--mm-expense-soft);
+  color: var(--mm-expense);
+}
+
+.export-error__icon {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.export-error__body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.export-error__title {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.export-error__message {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--mm-ink);
+}
+
 .export-dialog__actions {
   flex: 0 0 auto;
   padding: 0 16px 16px;

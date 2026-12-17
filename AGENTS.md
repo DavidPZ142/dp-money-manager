@@ -94,7 +94,10 @@ Implemented and working:
   income/expense totals, and the resulting filename). An empty range shows
   `No transactions in this range for the selected scope.` and disables the
   primary action. The last used format is kept for the session; scope and range
-  reset to the active account and `This month` each time it opens.
+  reset to the active account and `This month` each time it opens. If saving or
+  downloading fails, the dialog stays open and shows an `Export failed` notice
+  with the specific reason(s) from each attempted method; the action shows a
+  loading state while the export runs.
 - Export files: CSV columns `account,title,amount,type,category,date` (UTF-8
   BOM, CRLF, RFC 4180 quoting, chronological ascending), or a flat JSON array of
   `{ account, title, amount, type, category, date }` objects. `date` is
@@ -300,7 +303,12 @@ and the default vertical logo no longer exist.
   sheet through FileProvider. If the plugin is unavailable or fails,
   `downloadExport` tries the Web Share sheet with a `File` when
   `navigator.canShare` supports files, and finally falls back to a Blob and
-  temporary anchor download for regular browsers.
+  temporary anchor download for regular browsers. `downloadExport` throws a
+  descriptive `Error` when saving fails, collecting the native plugin failure
+  (including its code), share availability/check failures, and share errors with
+  `name`/`message`; on native builds it does not pretend the unsupported Blob
+  anchor succeeded. `ExportDialog` keeps the dialog open and shows the message
+  in an `Export failed` alert, and resets the alert on reopen.
 - `useExportDialog.ts` holds shared export UI state: `isExportDialogOpen`,
   `exportDialogFormat` (default `csv`; keeps the last used format for the
   session), `openExportDialog(format?)`, and `closeExportDialog()`.
@@ -632,6 +640,16 @@ are read-only for product tasks.
 
 ## 12. Recent history
 
+- 2026-12-16: Added descriptive export failure feedback. `downloadExport` now
+  throws an `Error` with every attempted method's failure details (native
+  plugin message/code, share sheet availability/check errors, share errors,
+  Blob/anchor errors), treats only an `AbortError` share cancellation as handled,
+  and no longer falls through to the unsupported Blob anchor on native builds.
+  `ExportDialog` awaits the export, shows a loading state, keeps the dialog open
+  on failure, and displays an `Export failed` alert with the full message;
+  `ExportPlugin.java` now includes the exception detail in its rejection text.
+  Updated `AGENTS.md` and `README.md`. Verified with lint, typecheck, build,
+  Android sync/Gradle build, and a mocked error-path test script.
 - 2026-12-16: Fixed transaction export in the Android APK. Android WebView
   cannot download `blob:` URLs through an anchor and often lacks file support in
   `navigator.share`, so native builds now use a local Capacitor plugin
