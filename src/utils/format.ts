@@ -18,11 +18,34 @@ const monthFormatter = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC'
 })
 
+const shortMonthFormatter = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  timeZone: 'UTC'
+})
+
+const percentFormatter = new Intl.NumberFormat('en-US', {
+  style: 'percent',
+  maximumFractionDigits: 1
+})
+
+const compactAmountFormatter = new Intl.NumberFormat('en-US', {
+  notation: 'compact',
+  maximumFractionDigits: 1
+})
+
 export function formatCurrency(value: number) {
   const safeValue = Number.isFinite(value) ? value : 0
   const sign = safeValue < 0 ? '-' : ''
 
   return `${sign}$${amountFormatter.format(Math.abs(safeValue))}`
+}
+
+/** Short currency label for chart axes (for example `$25` or `$1.2K`). */
+export function formatCompactCurrency(value: number) {
+  const safeValue = Number.isFinite(value) ? value : 0
+  const sign = safeValue < 0 ? '-' : ''
+
+  return `${sign}$${compactAmountFormatter.format(Math.abs(safeValue))}`
 }
 
 export function formatSignedCurrency(amount: number, type: TransactionType) {
@@ -39,4 +62,16 @@ export function formatDate(epoch: number) {
 
 export function formatMonthLabel(monthKey: string) {
   return monthFormatter.format(new Date(monthKeyToEpoch(monthKey)))
+}
+
+export function formatShortMonthLabel(monthKey: string) {
+  return shortMonthFormatter
+    .format(new Date(monthKeyToEpoch(monthKey)))
+    .replace('.', '')
+}
+
+export function formatPercent(value: number) {
+  const safeValue = Number.isFinite(value) ? value : 0
+
+  return percentFormatter.format(safeValue)
 }

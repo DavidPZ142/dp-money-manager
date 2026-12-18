@@ -1,0 +1,272 @@
+// Daily spending: curved expense line for the selected month with a summary
+// strip, axis labels, hover/keyboard readout and an empty state.
+.daily-legend {
+  display: inline-flex;
+  align-items: center;
+  color: var(--mm-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.daily-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.daily-legend__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--mm-expense);
+}
+
+.daily-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 16px;
+  overflow: hidden;
+  border: 1px solid var(--mm-border);
+  border-radius: 16px;
+  background: #fafafa;
+}
+
+.daily-summary__item {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+}
+
+.daily-summary__item + .daily-summary__item {
+  border-left: 1px solid var(--mm-border);
+}
+
+.daily-summary__label {
+  overflow: hidden;
+  color: var(--mm-muted);
+  font-size: 0.6rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.daily-summary__value {
+  overflow: hidden;
+  color: var(--mm-ink);
+  font-family: var(--mm-font-mono);
+  font-size: 0.8rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.daily-summary__meta {
+  color: var(--mm-muted);
+  font-size: 0.64rem;
+  font-weight: 600;
+}
+
+.daily-chart {
+  margin-top: 10px;
+  padding-top: 20px;
+}
+
+.daily-chart__plot {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.daily-chart__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+  outline: none;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.daily-chart__svg:focus-visible {
+  outline: 2px solid var(--mm-primary);
+  outline-offset: 4px;
+}
+
+.daily-hitbox {
+  fill: transparent;
+}
+
+.daily-grid,
+.daily-line,
+.daily-area,
+.daily-dot,
+.daily-halo,
+.daily-dot-active,
+.daily-guide,
+.daily-axis-label {
+  pointer-events: none;
+}
+
+.daily-grid {
+  stroke: var(--mm-border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.daily-grid.is-base {
+  stroke: rgba(24, 24, 27, 0.22);
+}
+
+.daily-axis-label {
+  fill: var(--mm-muted);
+  font-size: 9.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-x-labels .daily-axis-label {
+  font-size: 9px;
+}
+
+.daily-area__stop {
+  stop-color: var(--mm-expense);
+}
+
+.daily-area__stop--top {
+  stop-opacity: 0.22;
+}
+
+.daily-area__stop--bottom {
+  stop-opacity: 0;
+}
+
+.daily-area {
+  animation: daily-fade 0.5s ease-out both;
+}
+
+.daily-line {
+  stroke: var(--mm-expense);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: daily-draw 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.daily-dot {
+  fill: var(--mm-surface);
+  stroke: var(--mm-expense);
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}
+
+.daily-guide {
+  stroke: rgba(220, 38, 38, 0.35);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.daily-halo {
+  fill: var(--mm-expense);
+  opacity: 0.15;
+}
+
+.daily-dot-active {
+  fill: var(--mm-surface);
+  stroke: var(--mm-expense);
+  stroke-width: 2.4;
+  vector-effect: non-scaling-stroke;
+}
+
+.daily-tip {
+  position: absolute;
+  z-index: 1;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 9px;
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 12px;
+  background: var(--mm-surface);
+  box-shadow: 0 14px 26px -18px rgba(24, 24, 27, 0.5);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 10px));
+}
+
+.daily-tip__date {
+  color: var(--mm-muted);
+  font-size: 0.68rem;
+  font-weight: 650;
+}
+
+.daily-tip__amount {
+  color: var(--mm-expense);
+  font-family: var(--mm-font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-chart__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes daily-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes daily-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 360px) {
+  .daily-summary__item {
+    padding: 9px 8px;
+  }
+
+  .daily-summary__label {
+    font-size: 0.56rem;
+    letter-spacing: 0.04em;
+  }
+
+  .daily-summary__value {
+    font-size: 0.74rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .daily-line,
+  .daily-area {
+    animation: none;
+  }
+
+  .daily-line {
+    stroke-dashoffset: 0;
+  }
+}

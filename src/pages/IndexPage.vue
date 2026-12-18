@@ -167,10 +167,26 @@
       </section>
 
       <ActivityPanel
+        v-show="activeView === 'activity'"
         :month-key="selectedMonth"
         :account-id="currentAccountId"
         :transactions="monthTransactions"
         @delete="requestDelete"
+      />
+
+      <SpendingBreakdownPanel
+        v-show="activeView === 'categories'"
+        :month-key="selectedMonth"
+      />
+
+      <DailySpendingPanel
+        v-show="activeView === 'daily'"
+        :month-key="selectedMonth"
+      />
+
+      <MonthlyTrendPanel
+        v-show="activeView === 'trend'"
+        :month-key="selectedMonth"
       />
 
       <p class="storage-note">
@@ -180,6 +196,8 @@
         </span>
       </p>
     </div>
+
+    <ViewSwitcher />
 
     <q-page-sticky position="bottom-right" :offset="[20, 20]">
       <q-fab
@@ -247,10 +265,15 @@ import AccountDialog from '@/components/AccountDialog.vue'
 import AccountSwitcher from '@/components/AccountSwitcher.vue'
 import ActivityPanel from '@/components/ActivityPanel.vue'
 import CategoryDialog from '@/components/CategoryDialog.vue'
+import DailySpendingPanel from '@/components/DailySpendingPanel.vue'
 import DeleteAccountDialog from '@/components/DeleteAccountDialog.vue'
 import DeleteTransactionDialog from '@/components/DeleteTransactionDialog.vue'
 import ExportDialog from '@/components/ExportDialog.vue'
+import MonthlyTrendPanel from '@/components/MonthlyTrendPanel.vue'
+import SpendingBreakdownPanel from '@/components/SpendingBreakdownPanel.vue'
 import TransactionDialog from '@/components/TransactionDialog.vue'
+import ViewSwitcher from '@/components/ViewSwitcher.vue'
+import { useActiveView } from '@/composables/useActiveView'
 import { useCategoryDialog } from '@/composables/useCategoryDialog'
 import { useExportDialog } from '@/composables/useExportDialog'
 import { useMoneyManager } from '@/composables/useMoneyManager'
@@ -275,6 +298,8 @@ const {
 const { openCategoryDialog } = useCategoryDialog()
 
 const { openExportDialog } = useExportDialog()
+
+const { activeView } = useActiveView()
 
 const { draft, openTransactionDialog } = useTransactionDialog()
 
@@ -301,6 +326,10 @@ const monthTotals = computed(() => getMonthTotals(selectedMonth.value))
 watch(currentAccountId, () => {
   transactionToDelete.value = null
   accountToDelete.value = null
+})
+
+watch(activeView, () => {
+  isQuickActionsOpen.value = false
 })
 
 function shiftSelectedMonth(delta: number) {

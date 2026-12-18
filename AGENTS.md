@@ -1,8 +1,10 @@
 # Money Manager - Project guide for agents
 
-> Last updated: 2026-12-16
+> Last updated: 2026-12-17
 > Status: functional local-first base, verified, with browser/device persistence,
-> multiple accounts, and transaction export (CSV/JSON).
+> multiple accounts, transaction export (CSV/JSON), and four dashboard views
+> (activity list, category spending donut, daily spending curve, six-month
+> trend chart).
 > Maintenance: whenever code, configuration, UI, behavior, or scope changes,
 > update this document in the same change.
 
@@ -12,8 +14,10 @@ Money Manager is a mobile-first personal finance app built with Quasar 2, Vue 3
 (`<script setup lang="ts">`), TypeScript, and Vite. It lets users manage several
 accounts, each with its own transaction list, review an all-time balance per
 account, inspect income and expenses by month, add categorized transactions,
-create new categories (with an icon), delete transactions, and export
-transactions to CSV or JSON by date range and account scope.
+create new categories (with an icon), delete transactions, switch between an
+activity list, a category spending donut, a daily spending line chart, and a
+six-month income/expense bar chart, and export transactions to CSV or JSON by
+date range and account scope.
 
 Every account has its own transaction list; the default account (`Main account`)
 is the one backed by the original `mm.transactions.v2` key. Categories are
@@ -76,6 +80,30 @@ Implemented and working:
 - Month totals derived from transactions and cached per month; `balance` stays all-time.
 - Activity list expanded by default with a full-width `Hide activity` toggle to collapse it, sorted newest to oldest, paginated at 10 rows per page with `Load more`. The open/closed choice is respected when the selected month changes; only pagination resets.
 - Activity rows include category icon, category, date, type, and delete support.
+- Floating dashboard view selector centered at the bottom of the page, next to
+  the add FAB: four icon buttons (`receipt_long` Activity, `pie_chart` By
+  category, `show_chart` Daily spending, `bar_chart` 6-month trend). The
+  selected view is stored in `mm.view.v1` and survives reloads; `Activity` is
+  the default.
+- **By category** view: SVG donut of the selected month's expenses, with every
+  category that has spending sorted from highest to lowest, the month total in
+  the center, a legend with category icon, name, amount and percentage, hover
+  highlighting, and a 30-color stable palette (one color per category).
+- **Daily spending** view: curved expense line for every calendar day of the
+  selected month, scaled to a rounded Y axis with horizontal guides, a summary
+  strip (total spent, daily average, peak day), small dots on spending days, and
+  a soft area fill under the curve. The peak day is highlighted by default; the
+  pointer/touch or the left/right arrow keys (Home/End included) move the active
+  day, showing a vertical guide, halo dot, floating date/amount readout, and a
+  polite live-region summary. It shows an empty state when the month has no
+  expenses. The curve uses monotone cubic interpolation so it stays smooth
+  without overshooting below zero.
+- **6-month trend** view: grouped income (green) and expense (red) bars for the
+  selected month plus the five previous months, scaled to the highest value,
+  with short month labels, the selected month highlighted, tooltips, a
+  period caption, and an empty state when all six months are zero.
+- The Activity panel stays mounted when another view is active, so its
+  expanded/collapsed state and pagination survive view switches.
 - Deleting a transaction requires a second confirmation: the delete icon opens a
   dialog with a preview of the transaction, a warning that the action cannot be
   undone, and `Cancel` / `Delete transaction` actions. Nothing is removed until
@@ -131,18 +159,24 @@ src/
   components/AccountSwitcher.vue
   components/ActivityPanel.vue
   components/CategoryDialog.vue
+  components/DailySpendingPanel.vue
   components/DeleteAccountDialog.vue
   components/DeleteTransactionDialog.vue
   components/ExportDialog.vue
+  components/MonthlyTrendPanel.vue
   components/ProfileDialog.vue
+  components/SpendingBreakdownPanel.vue
   components/TransactionDialog.vue
+  components/ViewSwitcher.vue
   composables/useAccountDialog.ts
+  composables/useActiveView.ts
   composables/useCategoryDialog.ts
   composables/useExportDialog.ts
   composables/useMoneyManager.ts
   composables/useTransactionDialog.ts
   composables/useUserProfile.ts
   constants/accounts.ts
+  constants/categoryColors.ts
   constants/categoryIcons.ts
   constants/logo.ts
   css/app.scss
@@ -150,11 +184,15 @@ src/
   css/components/account-switcher.scss
   css/components/activity-panel.scss
   css/components/category-dialog.scss
+  css/components/daily-spending.scss
   css/components/delete-account-dialog.scss
   css/components/delete-transaction-dialog.scss
   css/components/export-dialog.scss
+  css/components/monthly-trend.scss
   css/components/profile-dialog.scss
+  css/components/spending-breakdown.scss
   css/components/transaction-dialog.scss
+  css/components/view-switcher.scss
   css/layouts/main-layout.scss
   css/pages/index-page.scss
   css/primitives.scss
@@ -164,6 +202,7 @@ src/
   pages/IndexPage.vue
   router/index.js
   router/routes.js
+  types/charts.ts
   types/export.ts
   types/profile.ts
   types/transaction.ts
@@ -215,6 +254,27 @@ and the default vertical logo no longer exist.
   first. `availableMonths` adds the current device month, newest first, and
   feeds the month menu, which is rendered only when more than one month has
   transactions.
+- `getExpenseBreakdown(monthKey)` groups the month's expense transactions by
+  category (only amounts above zero), resolves the category name and icon,
+  sorts from highest to lowest with the category id as tie-breaker, and returns
+  the amount plus its share of the month's expenses.
+- `getDailySpending(monthKey)` returns one `DailySpendingPoint` (`day`, `date`
+  as `YYYY-MM-DD`, `expense`) per calendar day of the month (28–31), including
+  zero-spend days. It sums only expense transactions of the active account,
+  reads the day with UTC getters (dates are UTC-anchored calendar days), and
+  uses `monthBoundsISO` for the month bounds.
+- `getMonthlyTrend(endMonthKey, count = 6)` returns `{ monthKey, income,
+  expense }` points for the window ending at the selected month, oldest first,
+  using `shiftMonthKey` and `monthlyTotals`; months without transactions are
+  included as zero.
+- `useActiveView.ts` keeps the selected dashboard view (`activity` |
+  `categories` | `daily` | `trend`) at module level, validates the stored value
+  from `mm.view.v1`, defaults to `activity`, and persists changes. Changing the
+  view closes the floating action menu.
+- `categoryColors.ts` exposes a curated 30-color categorical palette and
+  `getCategoryColor(index)`. Colors are assigned by stable expense-category
+  order, so a category keeps its color across months; categories beyond 30 get
+  a deterministic HSL color generated with the golden angle.
 - Categories are scoped by type (`income` or `expense`) and exposed as
   `incomeCategories`, `expenseCategories`, and `getCategoriesByType(...)`.
 - `addCategory(name, type, icon)` normalizes names, prevents case-insensitive
@@ -238,7 +298,8 @@ and the default vertical logo no longer exist.
   (used by the account menu and the delete preview).
 - Amounts are rounded to two decimals. `formatSignedCurrency(amount, type)` in
   `src/utils/format.ts` renders the `+`/`-` prefixed amount used by the activity
-  list and the delete preview.
+  list and the delete preview. `formatCompactCurrency(value)` renders short axis
+  labels such as `$25` or `$1.2K`.
 - Account, transaction, and category IDs are numeric and auto-incremental.
 - `transactions`, `addTransaction`, `addIncome`, `addExpense`,
   `removeTransaction`, `addCategory`, `getCategoriesByType`, `getCategoryById`,
@@ -254,9 +315,13 @@ and the default vertical logo no longer exist.
   transaction to the active account, resets the form, closes the dialog, and
   returns the created month key (or `null` when the draft is invalid).
 - `IndexPage.vue` is an orchestrator: it owns the selected month, the month
-  menu, the floating action state, the all-time balance and the monthly summary
-  cards, plus the pending-delete transaction and pending-delete account. It
-  renders `ActivityPanel`, `AccountSwitcher`, and the dialogs
+  menu, the floating action state, the active dashboard view, the all-time
+  balance and the monthly summary cards, plus the pending-delete transaction
+  and pending-delete account. It renders `ActivityPanel`,
+  `SpendingBreakdownPanel`, `DailySpendingPanel`, and `MonthlyTrendPanel` (all
+  mounted, switched with `v-show` so the activity collapse/pagination state
+  survives), the
+  `AccountSwitcher`, the floating `ViewSwitcher`, and the dialogs
   (`TransactionDialog`, `CategoryDialog`, `AccountDialog`,
   `DeleteTransactionDialog`, `DeleteAccountDialog`, `ExportDialog`), switches
   the selected month when a transaction is created, and clears pending
@@ -277,6 +342,28 @@ and the default vertical logo no longer exist.
   `accountId`, and transaction list. It owns the collapse state and the 10-rows
   pagination, and resets pagination when the month or the account changes; it
   emits `delete` with the selected transaction.
+- `ViewSwitcher.vue` renders the floating bottom-center pill with the four
+  view buttons, tooltips, `aria-label`, and `aria-pressed`. Its sticky wrapper
+  is click-through (`pointer-events: none`) while the pill itself is
+  interactive, so the add FAB remains usable.
+- `SpendingBreakdownPanel.vue` renders the expense donut and legend for a
+  `monthKey`. Segments use `stroke-dasharray`/`stroke-dashoffset` on an SVG
+  circle, the center shows the total (or the hovered category), and hovering a
+  segment or legend row dims the other segments. It shows an empty state when
+  the month has no expenses.
+- `DailySpendingPanel.vue` renders the daily expense curve for a `monthKey` in
+  an SVG viewBox (300x200): rounded Y axis (`niceStep` 1/2/2.5/5/10 steps with
+  three intervals), five X ticks across the month, gradient area, monotone cubic
+  Bezier line, spending-day dots, and an active guide/halo. Pointer events map
+  client X to the nearest day; touch keeps the tapped selection; keyboard
+  arrows/Home/End move the active day; the readout is a clamped floating pill
+  keyed to the active point. Line draw and area fade animate on data changes
+  and are disabled with `prefers-reduced-motion`. Empty state when total expense
+  is zero.
+- `MonthlyTrendPanel.vue` renders six grouped bars (income and expenses) for the
+  window ending at `monthKey`, scaled to the highest value, with a legend,
+  short month labels, a highlighted selected month, focusable bars with
+  tooltips and `aria-label`, and an empty state when every month is zero.
 - `TransactionDialog.vue` owns the `New transaction` modal markup and form,
   including a context line that names the active account. It emits
   `created(monthKey)` after a successful submit.
@@ -366,6 +453,8 @@ and the default vertical logo no longer exist.
     account. The key is created (`[]`) as soon as the account is created.
   - `mm.profile.v1`: `UserProfile` (`{ name }`). Starts empty (`{ name: '' }`)
     when missing or invalid, which triggers the blocking onboarding dialog.
+  - `mm.view.v1`: selected dashboard view (`activity` | `categories` |
+    `daily` | `trend`). Defaults to `activity` when missing or invalid.
 - On startup, stored JSON is loaded and validated.
 - Accounts are normalized: positive unique ids, trimmed/collapsed names, icon
   IDs validated against the catalog (`wallet` fallback), case-insensitive unique
@@ -452,7 +541,7 @@ These requirements remain the source of truth for the current scope:
 - [x] Remove EssentialLinks, the `Quasar App` title, and the Quasar version.
 - [x] Clean, modern header with the `Money Manager` title.
 - [x] Side drawer removed; the layout is a header-only shell.
-- [x] Floating action menu in the page holds the two create actions.
+- [x] Floating action menu in the page holds the create and export actions.
 
 2. **Types and in-memory logic**
 
@@ -549,6 +638,21 @@ These requirements remain the source of truth for the current scope:
       keeping Blob/anchor downloads for the web and the Web Share fallback, with
       no new dependencies.
 
+11. **Dashboard views**
+
+- [x] Add a floating bottom-center selector (Activity, By category, Daily
+      spending, 6-month trend) next to the add FAB, persisted in `mm.view.v1`.
+- [x] Add a category spending donut for the selected month with every non-zero
+      category, a stable 30-color palette, total, legend, and empty state.
+- [x] Add a curved daily spending line chart between By category and 6-month
+      trend, with days of the month on the X axis, expense on the Y axis, peak
+      highlighting, pointer/touch and keyboard inspection, summary strip, and
+      empty state.
+- [x] Add grouped income/expense bars for the selected month plus the five
+      previous months, scaled to the maximum, with labels and an empty state.
+- [x] Keep the Activity collapse/pagination state across view switches; charts
+      follow month and account changes.
+
 ## 8. What an agent can do
 
 Without extra confirmation, within the current scope:
@@ -606,10 +710,10 @@ Changes that require explicit user confirmation:
   and `:deep()` for Quasar internals keep working.
 - Classes reused by more than one component (`.eyebrow`, `.field`,
   `.type-switch*`, `.category-icon*`, `.icon-picker*`, `.tx-item__icon`,
-  `.tx-item__amount`, `.date-field*`, `.mm-date-picker`) live in
-  `src/css/primitives.scss`. It is loaded globally
-  from `quasar.config.js`, so it uses plain selectors without `:deep()`.
-  `app.scss` holds only design tokens and base styles.
+  `.tx-item__amount`, `.date-field*`, `.mm-date-picker`, `.panel*`,
+  `.empty-state*`, `.count-badge`) live in `src/css/primitives.scss`. It is
+  loaded globally from `quasar.config.js`, so it uses plain selectors without
+  `:deep()`. `app.scss` holds only design tokens and base styles.
 - Neutral palette with a teal accent; green for income and red for expenses.
 - Do not use pure black or neon gradients.
 - Mobile-first: no horizontal scroll, comfortable touch targets, and a
@@ -640,6 +744,30 @@ are read-only for product tasks.
 
 ## 12. Recent history
 
+- 2026-12-17: Added the Daily spending view. A fourth view button
+  (`show_chart`, placed between By category and 6-month trend) shows a curved
+  expense line for the selected month with days on the X axis and spending on
+  the Y axis. Added `DailySpendingPoint` and `'daily'` to `types/charts.ts`,
+  `getDailySpending(monthKey)` in `useMoneyManager`, `formatCompactCurrency` in
+  `utils/format.ts`, `DailySpendingPanel.vue` with monotone cubic Bezier
+  smoothing, gradient area fill, rounded Y ticks, summary strip, peak-day
+  default readout, pointer/touch/keyboard inspection, live-region status, and
+  empty state, plus `css/components/daily-spending.scss`. Wired the view into
+  `useActiveView`, `ViewSwitcher`, and `IndexPage`. Verified with lint,
+  typecheck, build, and a headless-Edge smoke test covering the selector order,
+  view rendering, active-day interaction, keyboard traversal, and empty state.
+- 2026-12-17: Added the dashboard view selector and charts. A floating pill at
+  the bottom center (next to the add FAB) switches between Activity, a category
+  spending donut for the selected month, and a six-month income/expense bar
+  chart. Added `useActiveView.ts` (`mm.view.v1`), `getExpenseBreakdown` and
+  `getMonthlyTrend` in `useMoneyManager`, a 30-color palette in
+  `categoryColors.ts`, `ViewSwitcher.vue`, `SpendingBreakdownPanel.vue`,
+  `MonthlyTrendPanel.vue`, their styles, and `types/charts.ts`. Shared
+  panel/empty-state styles moved to `primitives.scss`, and the Activity panel
+  stays mounted with `v-show` so its state survives view switches. Verified
+  with lint, typecheck, build, and a headless-Edge CDP smoke test covering view
+  switching, persistence, month navigation, chart data, mobile/desktop layout,
+  and the add-button hit area.
 - 2026-12-16: Added descriptive export failure feedback. `downloadExport` now
   throws an `Error` with every attempted method's failure details (native
   plugin message/code, share sheet availability/check errors, share errors,

@@ -1,36 +1,8 @@
 // Styles for ActivityPanel.vue: monthly activity panel, transaction list,
 // pagination and empty state.
 
-.panel {
-  padding: clamp(16px, 3.5vw, 22px);
-  border: 1px solid var(--mm-border-ink);
-  border-radius: 24px;
-  background: var(--mm-surface);
-  box-shadow: 0 22px 44px -38px rgba(24, 24, 27, 0.5);
-}
-
 .panel--list {
   padding-bottom: 8px;
-}
-
-.panel__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.panel__title {
-  margin: 4px 0 0;
-  font-size: 1.05rem;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-}
-
-.panel__subtitle {
-  margin: 4px 0 0;
-  color: var(--mm-muted);
-  font-size: 0.74rem;
 }
 
 .activity-bar {
@@ -90,20 +62,6 @@
   background: #fafafa;
 }
 
-.count-badge {
-  display: grid;
-  min-width: 28px;
-  height: 26px;
-  padding: 0 8px;
-  place-items: center;
-  border: 1px solid var(--mm-border-ink);
-  border-radius: 999px;
-  background: #f4f4f5;
-  color: var(--mm-muted);
-  font-size: 0.72rem;
-  font-weight: 650;
-}
-
 .tx-list {
   position: relative;
   margin: 14px 0 0;
@@ -153,7 +111,7 @@
   background: var(--mm-expense-soft);
 }
 
-// List transitions and empty state
+// List transitions
 .tx-enter-active,
 .tx-leave-active {
   transition:
@@ -171,33 +129,6 @@
   position: absolute;
   right: 0;
   left: 0;
-}
-
-.empty-state {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  margin-top: 14px;
-  padding: 30px 16px;
-  border: 1px dashed var(--mm-border-ink);
-  border-radius: 18px;
-  text-align: center;
-}
-
-.empty-state .q-icon {
-  color: #a1a1aa;
-}
-
-.empty-state__title {
-  margin: 0;
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-.empty-state__text {
-  margin: 0;
-  color: var(--mm-muted);
-  font-size: 0.78rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

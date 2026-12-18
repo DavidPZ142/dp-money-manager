@@ -18,11 +18,18 @@ import type {
   TransactionDraft,
   TransactionType
 } from '@/types/transaction'
+import type {
+  CategorySpending,
+  DailySpendingPoint,
+  MonthlyTrendPoint
+} from '@/types/charts'
 import {
   currentMonthKey,
   isValidCalendarEpoch,
+  monthBoundsISO,
   monthKeyFromEpoch,
   normalizeEpochDay,
+  shiftMonthKey,
   todayEpoch
 } from '@/utils/date'
 
@@ -648,6 +655,97 @@ export function useMoneyManager() {
     return monthlyTotals.value.get(monthKey) ?? EMPTY_MONTH_TOTALS
   }
 
+  /**
+   * Expenses of a month grouped by category, sorted from highest to lowest.
+   * Categories without spending are excluded.
+   */
+  function getExpenseBreakdown(monthKey: string): CategorySpending[] {
+    const list = transactionsByMonth.value.get(monthKey) ?? EMPTY_TRANSACTIONS
+    const amounts = new Map<number, number>()
+    let total = 0
+
+    for (const transaction of list) {
+      if (transaction.type !== 'expense') continue
+
+      const nextAmount =
+        (amounts.get(transaction.categoryId) ?? 0) + transaction.amount
+      amounts.set(transaction.categoryId, nextAmount)
+      total += transaction.amount
+    }
+
+    if (total <= 0) return []
+
+    const breakdown: CategorySpending[] = []
+
+    for (const [categoryId, rawAmount] of amounts) {
+      const amount = roundCurrency(rawAmount)
+      if (amount <= 0) continue
+
+      breakdown.push({
+        categoryId,
+        name: getCategoryName(categoryId),
+        icon: getCategoryIconId(categoryId),
+        amount,
+        share: amount / total
+      })
+    }
+
+    return breakdown.sort((a, b) => {
+      if (a.amount !== b.amount) return b.amount - a.amount
+      return a.categoryId - b.categoryId
+    })
+  }
+
+  /**
+   * Expense total for every calendar day of a month, including days without
+   * spending. Days are read with UTC getters because transaction dates are
+   * anchored to UTC midnight.
+   */
+  function getDailySpending(monthKey: string): DailySpendingPoint[] {
+    const list = transactionsByMonth.value.get(monthKey) ?? EMPTY_TRANSACTIONS
+    const { start, end } = monthBoundsISO(monthKey)
+    const lastDay = Number(end.slice(-2))
+    const monthPrefix = start.slice(0, 8)
+    const amounts = Array.from({ length: lastDay }, () => 0)
+
+    for (const transaction of list) {
+      if (transaction.type !== 'expense') continue
+
+      const day = new Date(transaction.date).getUTCDate()
+      if (day < 1 || day > lastDay) continue
+
+      amounts[day - 1] += transaction.amount
+    }
+
+    return amounts.map((rawAmount, index) => ({
+      day: index + 1,
+      date: `${monthPrefix}${String(index + 1).padStart(2, '0')}`,
+      expense: roundCurrency(rawAmount)
+    }))
+  }
+
+  /** Income and expense totals for a window of months ending at endMonthKey. */
+  function getMonthlyTrend(
+    endMonthKey: string,
+    count = 6
+  ): MonthlyTrendPoint[] {
+    const safeCount = Math.max(1, Math.floor(count))
+    const points: MonthlyTrendPoint[] = []
+
+    for (let offset = safeCount - 1; offset >= 0; offset -= 1) {
+      const monthKey = shiftMonthKey(endMonthKey, -offset)
+      const totals = monthlyTotals.value.get(monthKey) ?? EMPTY_MONTH_TOTALS
+
+      points.push({
+        monthKey,
+        income: totals.income,
+        expense: totals.expense
+      })
+    }
+
+    return points
+  }
+
   function hasCategory(name: string, type: TransactionType) {
     const normalizedName = normalizeName(name).toLowerCase()
 
@@ -802,6 +900,9 @@ export function useMoneyManager() {
     getCategoryIconId,
     getTransactionsByMonth,
     getMonthTotals,
+    getExpenseBreakdown,
+    getDailySpending,
+    getMonthlyTrend,
     addTransaction,
     addIncome,
     addExpense,

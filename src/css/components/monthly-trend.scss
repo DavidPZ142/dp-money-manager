@@ -1,0 +1,128 @@
+// Six-month trend: grouped income/expense bars with a baseline and labels.
+.trend-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  color: var(--mm-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.trend-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.trend-legend__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.trend-legend__dot.is-income {
+  background: var(--mm-income);
+}
+
+.trend-legend__dot.is-expense {
+  background: var(--mm-expense);
+}
+
+.trend-chart {
+  display: grid;
+  align-items: end;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.trend-group {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 2px 8px;
+  border-radius: 14px;
+}
+
+.trend-group.is-selected {
+  background: #f7f8f9;
+  box-shadow: inset 0 0 0 1px var(--mm-border);
+}
+
+.trend-group__bars {
+  display: flex;
+  width: 100%;
+  height: 150px;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  border-bottom: 1px solid var(--mm-border);
+}
+
+.trend-bar {
+  width: 12px;
+  max-width: 100%;
+  border-radius: 4px 4px 0 0;
+  transition:
+    filter 0.18s ease,
+    height 0.24s ease;
+}
+
+.trend-bar--income {
+  background: var(--mm-income);
+}
+
+.trend-bar--expense {
+  background: var(--mm-expense);
+}
+
+.trend-bar:hover,
+.trend-bar:focus-visible {
+  filter: brightness(1.08);
+  outline: none;
+}
+
+.trend-bar:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--mm-surface),
+    0 0 0 3px var(--mm-primary);
+}
+
+.trend-group__label {
+  color: var(--mm-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.trend-group.is-selected .trend-group__label {
+  color: var(--mm-ink);
+}
+
+@media (max-width: 520px) {
+  .trend-chart {
+    gap: 4px;
+  }
+
+  .trend-group {
+    padding: 8px 1px 6px;
+  }
+
+  .trend-group__bars {
+    height: 128px;
+    gap: 3px;
+  }
+
+  .trend-bar {
+    width: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trend-bar {
+    transition: none;
+  }
+}

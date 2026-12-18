@@ -2,8 +2,10 @@
 
 Mobile-first personal finance app built with Quasar 2, Vue 3, TypeScript, and
 Vite. It manages multiple accounts, tracks an all-time balance per account, shows
-income and expenses per month, exports transactions as CSV or JSON, and stores
-transactions, accounts, and categories locally on the device.
+income and expenses per month, switches between an activity list, a category
+spending donut, and a six-month income/expense bar chart, exports transactions
+as CSV or JSON, and stores transactions, accounts, and categories locally on
+the device.
 
 There is no backend, authentication, or remote sync. Data lives in
 `localStorage` (browser and Capacitor WebView/APK) and is erased if the browser
@@ -30,6 +32,14 @@ or app storage is cleared.
   catalog.
 - Activity list filtered by month, expanded by default, sorted newest first, and
   paginated (`Load more`).
+- Floating view selector at the bottom center, next to the add button, with
+  three views: Activity, By category, and 6-month trend. The selected view is
+  remembered in `mm.view.v1`.
+- Category spending donut for the selected month: every expense category with
+  spending sorted highest first, a stable 30-color palette, the month total in
+  the center, and a legend with amounts and percentages.
+- Six-month trend: grouped income and expense bars for the selected month plus
+  the five previous months, scaled to the highest value.
 - Delete flow with a confirmation dialog and a transaction preview.
 - Transaction export modal: CSV or JSON format, active-account or all-accounts
   scope, date-range presets (`This month` default, `Last month`,
@@ -43,8 +53,9 @@ or app storage is cleared.
   the system share sheet. If an export fails, the dialog stays open and shows an
   `Export failed` notice with the specific reason.
 - Local persistence with versioned keys: `mm.accounts.v1`, `mm.currentAccount.v1`,
-  `mm.categories.v2`, `mm.transactions.v2` (default account), and
-  `mm.transactions.v2.account.<id>` (other accounts).
+  `mm.categories.v2`, `mm.transactions.v2` (default account),
+  `mm.transactions.v2.account.<id>` (other accounts), `mm.profile.v1`, and
+  `mm.view.v1`.
 - Calendar-day dates stored as epoch milliseconds anchored to UTC midnight, so a
   day never shifts across time zones or daylight saving time.
 - English-only UI copy, identifiers, comments, and documentation.

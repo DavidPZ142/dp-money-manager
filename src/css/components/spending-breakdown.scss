@@ -1,0 +1,161 @@
+// Spending breakdown: donut chart and category legend.
+.spending {
+  display: grid;
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.donut {
+  position: relative;
+  width: min(210px, 64vw);
+  margin: 0 auto;
+  aspect-ratio: 1;
+}
+
+.donut__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.donut__track {
+  fill: none;
+  stroke: #f1f2f4;
+  stroke-width: 26;
+}
+
+.donut__segment {
+  fill: none;
+  stroke-width: 26;
+  cursor: pointer;
+  pointer-events: stroke;
+  transition:
+    opacity 0.18s ease,
+    stroke-width 0.18s ease;
+}
+
+.donut__segment:hover {
+  stroke-width: 30;
+}
+
+.donut__segment.is-dimmed {
+  opacity: 0.3;
+}
+
+.donut__center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  padding: 0 42px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.donut__total {
+  max-width: 100%;
+  overflow: hidden;
+  font-family: var(--mm-font-mono);
+  font-size: clamp(0.95rem, 4vw, 1.12rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.donut__caption {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--mm-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spending-legend {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spending-legend__item {
+  display: grid;
+  grid-template-columns: 10px 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--mm-border);
+}
+
+.spending-legend__item:first-child {
+  border-top: 0;
+}
+
+.spending-legend__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+}
+
+.spending-legend__icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 9px;
+  background: #f4f4f5;
+}
+
+.spending-legend__icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.spending-legend__body {
+  min-width: 0;
+}
+
+.spending-legend__name {
+  display: block;
+  overflow: hidden;
+  color: var(--mm-ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spending-legend__meta {
+  display: block;
+  margin-top: 1px;
+  color: var(--mm-muted);
+  font-size: 0.68rem;
+}
+
+.spending-legend__amount {
+  font-family: var(--mm-font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (min-width: 620px) {
+  .spending {
+    grid-template-columns: 210px minmax(0, 1fr);
+    align-items: center;
+    gap: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .donut__segment {
+    transition: none;
+  }
+}

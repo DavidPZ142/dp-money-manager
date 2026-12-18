@@ -1,0 +1,73 @@
+// Floating view selector: centered pill at the bottom of the page, next to the
+// floating add button. The sticky wrapper is click-through; only the pill
+// itself captures pointer events.
+.view-switcher-sticky {
+  pointer-events: none;
+}
+
+.view-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 999px;
+  background: var(--mm-surface);
+  box-shadow: 0 18px 32px -18px rgba(24, 24, 27, 0.45);
+  pointer-events: auto;
+}
+
+.view-switcher__button {
+  width: 42px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0;
+  border-radius: 999px;
+  color: var(--mm-muted);
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.view-switcher__button :deep(.q-icon) {
+  font-size: 21px;
+}
+
+.view-switcher__button:hover {
+  color: var(--mm-primary);
+  background: rgba(15, 118, 110, 0.08);
+}
+
+.view-switcher__button:active {
+  transform: scale(0.96);
+}
+
+.view-switcher__button.is-active {
+  color: #ffffff;
+  background: var(--mm-primary);
+  box-shadow: 0 10px 20px -12px rgba(15, 118, 110, 0.85);
+}
+
+.view-switcher__button.is-active:hover {
+  color: #ffffff;
+  background: var(--mm-primary);
+}
+
+@media (max-width: 360px) {
+  .view-switcher {
+    padding: 4px;
+  }
+
+  .view-switcher__button {
+    width: 38px;
+    height: 38px;
+    min-height: 38px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-switcher__button {
+    transition: none;
+  }
+}
