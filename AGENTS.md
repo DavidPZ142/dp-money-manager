@@ -63,15 +63,18 @@ Implemented and working:
   for both light and dark modes via CSS custom properties.
 - Floating action button (plus icon) in the bottom-right corner. It expands into
   three actions: `New transaction`, `Add category`, and `Export data`.
-- Quick form to add income or expenses, inside a `New transaction` modal opened
-  from the floating action menu. The form is no longer an inline panel on the
-  page.
+- Quick form to add or edit income or expenses, inside a `New transaction` /
+  `Edit transaction` modal opened from the floating action menu, by tapping the
+  Income/Expenses summary cards (preselected to that type), or via the edit
+  pencil icon on an activity row. The Amount input formats thousands with commas
+  as you type (e.g. `1,000`, `1,000,000`). The form is no longer an inline panel
+  on the page.
 - All-time total balance card aligned with the same surface/border/icon system as other summary components. It no longer lists income/expenses under a separator. The card shows the active account name in its caption and its top-right corner holds the account switcher chip (replacing the old "All time" dot pill).
 - Multiple accounts: the account chip opens a menu listing every account with its icon, name, and all-time balance. From the menu the user can switch account, create a new account (name + icon from the in-app catalog), edit any account's name/icon, and delete non-default accounts. The default account (`Main account`, icon `wallet`, id 1) always exists and cannot be deleted, but it can be renamed and re-iconized.
 - Deleting an account opens a confirmation dialog with the account preview, its transaction count and all-time balance, a warning that all its transactions will be permanently deleted, and `Cancel` / `Delete account` actions. Nothing is removed until `Delete account` is pressed. Deleting the active account falls back to the default account.
 - Creating an account creates its empty transaction list in storage immediately, selects it, and shows the empty state until transactions are added.
 - Month selector (previous/next arrows and a month pill) on the right side of the page header, level with the "Overview" eyebrow. It defaults to the current device month; the month menu is only expandable when more than one month has transactions, otherwise the pill is static. A styled "This month" chip appears when another month is selected.
-- Compact **Income** and **Expenses** cards that show totals for the selected month of the active account with semantic colors.
+- Compact **Income** and **Expenses** cards that show totals for the selected month of the active account with semantic colors. Clicking either card opens the transaction dialog preselected to that type.
 - Modern date picker (Quasar QDate in a popup) compatible with browser, Android, and iOS/Capacitor.
 - Category selector filtered by transaction type (Income/Expense categories are separate).
 - **Add category** action in the floating action menu opens a dialog to create a category.
@@ -79,12 +82,15 @@ Implemented and working:
 - Category is required when adding a transaction.
 - Month totals derived from transactions and cached per month; `balance` stays all-time.
 - Activity list expanded by default with a full-width `Hide activity` toggle to collapse it, sorted newest to oldest, paginated at 10 rows per page with `Load more`. The open/closed choice is respected when the selected month changes; only pagination resets.
-- Activity rows include category icon, category, date, type, and delete support.
+- Activity rows include category icon, category, date, type, edit (pencil), and delete support.
 - Floating dashboard view selector centered at the bottom of the page, next to
   the add FAB: four icon buttons (`receipt_long` Activity, `pie_chart` By
   category, `show_chart` Daily spending, `bar_chart` 6-month trend). The
   selected view is stored in `mm.view.v1` and survives reloads; `Activity` is
-  the default.
+  the default. Both the FAB and the view switcher share the
+  `--mm-floating-bottom` clearance token (`max(56px, calc(20px + env(safe-area-inset-bottom, 0px)))`)
+  so they sit comfortably above Android 3-button navigation bars and device safe
+  areas without double-adding insets; their sticky wrappers are click-through.
 - **By category** view: SVG donut of the selected month's expenses, with every
   category that has spending sorted from highest to lowest, the month total in
   the center, a legend with category icon, name, amount and percentage, hover

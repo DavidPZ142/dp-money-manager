@@ -15,6 +15,11 @@
   --mm-expense-soft: #fdecec;
   --mm-radius: 20px;
   --mm-radius-lg: 28px;
+  // Bottom clearance for floating controls (Android nav bar / safe area)
+  --mm-floating-bottom: max(
+    56px,
+    calc(20px + env(safe-area-inset-bottom, 0px))
+  );
   --mm-font-sans:
     'Outfit', 'Satoshi', 'Segoe UI Variable', 'Segoe UI', system-ui,
     -apple-system, sans-serif;

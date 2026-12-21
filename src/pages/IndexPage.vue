@@ -139,7 +139,13 @@
       </section>
 
       <section class="summary-grid">
-        <article id="income" class="summary-card summary-card--income">
+        <button
+          id="income"
+          type="button"
+          class="summary-card summary-card--income"
+          :aria-label="`Add income transaction. ${selectedMonthLabel}: ${formatCurrency(monthTotals.income)}`"
+          @click="handleOpenTransaction('income')"
+        >
           <span class="summary-card__icon">
             <q-icon name="south_west" size="20px" />
           </span>
@@ -150,9 +156,15 @@
             </p>
             <p class="summary-card__caption">{{ selectedMonthLabel }}</p>
           </div>
-        </article>
+        </button>
 
-        <article id="expenses" class="summary-card summary-card--expense">
+        <button
+          id="expenses"
+          type="button"
+          class="summary-card summary-card--expense"
+          :aria-label="`Add expense transaction. ${selectedMonthLabel}: ${formatCurrency(monthTotals.expense)}`"
+          @click="handleOpenTransaction('expense')"
+        >
           <span class="summary-card__icon">
             <q-icon name="north_east" size="20px" />
           </span>
@@ -163,7 +175,7 @@
             </p>
             <p class="summary-card__caption">{{ selectedMonthLabel }}</p>
           </div>
-        </article>
+        </button>
       </section>
 
       <ActivityPanel
@@ -171,6 +183,7 @@
         :month-key="selectedMonth"
         :account-id="currentAccountId"
         :transactions="monthTransactions"
+        @edit="handleEditTransaction"
         @delete="requestDelete"
       />
 
@@ -199,7 +212,11 @@
 
     <ViewSwitcher />
 
-    <q-page-sticky position="bottom-right" :offset="[20, 20]">
+    <q-page-sticky
+      position="bottom-right"
+      :offset="[20, 0]"
+      class="quick-fab-sticky"
+    >
       <q-fab
         v-model="isQuickActionsOpen"
         vertical-actions-align="right"
@@ -240,7 +257,7 @@
       </q-fab>
     </q-page-sticky>
 
-    <TransactionDialog @created="selectMonth" />
+    <TransactionDialog @created="selectMonth" @updated="selectMonth" />
     <CategoryDialog />
     <AccountDialog />
     <ExportDialog />
@@ -278,7 +295,7 @@ import { useCategoryDialog } from '@/composables/useCategoryDialog'
 import { useExportDialog } from '@/composables/useExportDialog'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import { useTransactionDialog } from '@/composables/useTransactionDialog'
-import type { Account, Transaction } from '@/types/transaction'
+import type { Account, Transaction, TransactionType } from '@/types/transaction'
 import { currentMonthKey, shiftMonthKey } from '@/utils/date'
 import { formatCurrency, formatMonthLabel } from '@/utils/format'
 import { APP_LOGO_SVG } from '@/constants/logo'
@@ -301,7 +318,8 @@ const { openExportDialog } = useExportDialog()
 
 const { activeView } = useActiveView()
 
-const { draft, openTransactionDialog } = useTransactionDialog()
+const { draft, openTransactionDialog, openEditTransaction } =
+  useTransactionDialog()
 
 const currentMonth = currentMonthKey()
 const selectedMonth = ref(currentMonth)
@@ -345,6 +363,11 @@ function handleNewTransaction() {
   openTransactionDialog()
 }
 
+function handleOpenTransaction(type: TransactionType) {
+  isQuickActionsOpen.value = false
+  openTransactionDialog(type)
+}
+
 function handleAddCategory() {
   isQuickActionsOpen.value = false
   openCategoryDialog(draft.type)
@@ -353,6 +376,11 @@ function handleAddCategory() {
 function handleExportData() {
   isQuickActionsOpen.value = false
   openExportDialog()
+}
+
+function handleEditTransaction(transaction: Transaction) {
+  isQuickActionsOpen.value = false
+  openEditTransaction(transaction)
 }
 
 function requestDelete(transaction: Transaction) {

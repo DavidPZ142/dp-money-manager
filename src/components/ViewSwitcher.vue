@@ -1,7 +1,7 @@
 <template>
   <q-page-sticky
     position="bottom"
-    :offset="[0, 20]"
+    :offset="[0, 0]"
     class="view-switcher-sticky"
   >
     <div class="view-switcher" role="group" aria-label="Dashboard view">

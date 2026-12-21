@@ -1,9 +1,15 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useMoneyManager } from '@/composables/useMoneyManager'
-import type { TransactionType } from '@/types/transaction'
-import { isoToEpoch, monthKeyFromEpoch, todayISO } from '@/utils/date'
+import type { Transaction, TransactionType } from '@/types/transaction'
+import {
+  epochToISO,
+  isoToEpoch,
+  monthKeyFromEpoch,
+  todayISO
+} from '@/utils/date'
 
 const isTransactionDialogOpen = ref(false)
+const editingTransactionId = ref<number | null>(null)
 
 const draft = reactive({
   type: 'income' as TransactionType,
@@ -13,11 +19,43 @@ const draft = reactive({
   date: todayISO()
 })
 
-const { addTransaction, getCategoriesByType, getCategoryById } =
-  useMoneyManager()
+const {
+  addTransaction,
+  updateTransaction,
+  getCategoriesByType,
+  getCategoryById
+} = useMoneyManager()
+
+const isEditing = computed(() => editingTransactionId.value !== null)
+
+function formatAmountInput(raw: string) {
+  const sanitized = raw.replace(/[^\d.]/g, '')
+  if (!sanitized) return ''
+
+  const dotIndex = sanitized.indexOf('.')
+  let integerPart = dotIndex === -1 ? sanitized : sanitized.slice(0, dotIndex)
+  const decimalPart =
+    dotIndex === -1
+      ? null
+      : sanitized
+          .slice(dotIndex + 1)
+          .replace(/\./g, '')
+          .slice(0, 2)
+
+  integerPart = integerPart.replace(/^0+(?=\d)/, '')
+  if (!integerPart && decimalPart !== null) {
+    integerPart = '0'
+  }
+
+  const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+
+  return decimalPart === null
+    ? formattedInteger
+    : `${formattedInteger}.${decimalPart}`
+}
 
 const parsedAmount = computed(() => {
-  return Number.parseFloat(String(draft.amount).replace(',', '.'))
+  return Number.parseFloat(String(draft.amount).replace(/,/g, ''))
 })
 
 const isDraftValid = computed(() => {
@@ -48,14 +86,46 @@ function syncCategoryForType() {
   }
 }
 
+function resetDraftFields() {
+  draft.title = ''
+  draft.amount = ''
+  draft.date = todayISO()
+  syncCategoryForType()
+}
+
 watch(() => draft.type, syncCategoryForType, { immediate: true })
 
-function openTransactionDialog() {
+watch(isTransactionDialogOpen, isOpen => {
+  if (!isOpen && editingTransactionId.value !== null) {
+    editingTransactionId.value = null
+    resetDraftFields()
+  }
+})
+
+function openTransactionDialog(type?: TransactionType) {
+  if (editingTransactionId.value !== null) {
+    editingTransactionId.value = null
+    resetDraftFields()
+  }
+  if (type) {
+    draft.type = type
+  }
   syncCategoryForType()
   isTransactionDialogOpen.value = true
 }
 
-/** Adds the draft transaction and returns its month key, or null when invalid. */
+function openEditTransaction(transaction: Transaction) {
+  editingTransactionId.value = transaction.id
+  draft.type = transaction.type
+  draft.title = transaction.title
+  draft.amount = formatAmountInput(String(transaction.amount))
+  draft.date = epochToISO(transaction.date)
+  draft.categoryId = transaction.categoryId
+  syncCategoryForType()
+  isTransactionDialogOpen.value = true
+}
+
+/** Adds or updates the draft transaction and returns its month key, or null when invalid. */
 function submitTransaction() {
   const dateEpoch = isoToEpoch(draft.date)
   const categoryId = draft.categoryId
@@ -64,35 +134,45 @@ function submitTransaction() {
     return null
   }
 
-  const added = addTransaction({
+  const payload = {
     title: draft.title,
     amount: parsedAmount.value,
     type: draft.type,
     categoryId,
     date: dateEpoch
-  })
+  }
 
-  if (!added) return null
+  const saved =
+    editingTransactionId.value !== null
+      ? updateTransaction(editingTransactionId.value, payload)
+      : addTransaction(payload)
 
-  draft.title = ''
-  draft.amount = ''
-  draft.date = todayISO()
-  syncCategoryForType()
+  if (!saved) return null
+
+  editingTransactionId.value = null
+  resetDraftFields()
 
   isTransactionDialogOpen.value = false
 
   return monthKeyFromEpoch(dateEpoch)
 }
 
+function setAmount(raw: string | number | null) {
+  draft.amount = formatAmountInput(raw === null ? '' : String(raw))
+}
+
 export function useTransactionDialog() {
   return {
     isTransactionDialogOpen,
+    isEditing,
     draft,
     parsedAmount,
     isDraftValid,
     categoryOptions,
     selectedCategory,
+    setAmount,
     openTransactionDialog,
+    openEditTransaction,
     submitTransaction
   }
 }

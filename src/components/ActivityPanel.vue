@@ -64,15 +64,27 @@
             {{ formatSignedCurrency(transaction.amount, transaction.type) }}
           </span>
 
-          <q-btn
-            flat
-            round
-            dense
-            icon="delete_outline"
-            class="tx-item__delete"
-            aria-label="Delete transaction"
-            @click="emit('delete', transaction)"
-          />
+          <div class="tx-item__actions">
+            <q-btn
+              flat
+              round
+              dense
+              icon="edit"
+              class="tx-item__edit"
+              aria-label="Edit transaction"
+              @click="emit('edit', transaction)"
+            />
+
+            <q-btn
+              flat
+              round
+              dense
+              icon="delete_outline"
+              class="tx-item__delete"
+              aria-label="Delete transaction"
+              @click="emit('delete', transaction)"
+            />
+          </div>
         </li>
       </TransitionGroup>
 
@@ -117,6 +129,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
+  edit: [transaction: Transaction]
   delete: [transaction: Transaction]
 }>()
 

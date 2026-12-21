@@ -1,4 +1,4 @@
-﻿import { computed, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   ACCOUNT_NAME_MAX_LENGTH,
   DEFAULT_ACCOUNT_ICON,
@@ -830,6 +830,50 @@ export function useMoneyManager() {
     return true
   }
 
+  function updateTransaction(id: number, draft: TransactionDraft) {
+    const list = transactionsByAccount.value[currentAccountId.value]
+    if (!list) return false
+
+    const index = list.findIndex(transaction => transaction.id === id)
+    if (index === -1) return false
+
+    const existing = list[index]
+    const title = draft.title.trim()
+    const amount = roundCurrency(draft.amount)
+
+    if (
+      !title ||
+      !Number.isFinite(amount) ||
+      amount <= 0 ||
+      !isTransactionType(draft.type) ||
+      !Number.isInteger(draft.categoryId)
+    ) {
+      return false
+    }
+
+    const category = categoryById.value.get(draft.categoryId)
+    if (!category || category.type !== draft.type) return false
+
+    const date =
+      draft.date !== undefined && isValidCalendarEpoch(draft.date)
+        ? normalizeEpochDay(draft.date)
+        : existing.date
+
+    const updated: Transaction = {
+      id: existing.id,
+      title,
+      amount,
+      type: draft.type,
+      categoryId: category.id,
+      date
+    }
+
+    list.splice(index, 1)
+    list.splice(findInsertIndex(list, updated), 0, updated)
+
+    return true
+  }
+
   function addIncome(
     title: string,
     amount: number,
@@ -904,6 +948,7 @@ export function useMoneyManager() {
     getDailySpending,
     getMonthlyTrend,
     addTransaction,
+    updateTransaction,
     addIncome,
     addExpense,
     removeTransaction

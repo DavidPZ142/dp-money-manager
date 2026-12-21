@@ -3,8 +3,10 @@
     <q-card class="transaction-dialog">
       <q-card-section class="transaction-dialog__head">
         <div>
-          <p class="eyebrow">Quick entry</p>
-          <h3 class="transaction-dialog__title">New transaction</h3>
+          <p class="eyebrow">{{ isEditing ? 'Edit entry' : 'Quick entry' }}</p>
+          <h3 class="transaction-dialog__title">
+            {{ isEditing ? 'Edit transaction' : 'New transaction' }}
+          </h3>
         </div>
         <q-btn flat round dense icon="close" v-close-popup aria-label="Close" />
       </q-card-section>
@@ -17,7 +19,7 @@
             v-html="getCategoryIcon(currentAccount.icon).svg"
           />
           <span>
-            Adding to
+            {{ isEditing ? 'Editing in' : 'Adding to' }}
             <strong class="transaction-dialog__account-name">{{
               currentAccount.name
             }}</strong>
@@ -71,16 +73,16 @@
 
           <div class="field-row">
             <q-input
-              v-model="draft.amount"
+              :model-value="draft.amount"
               class="field"
               outlined
-              type="number"
+              type="text"
               label="Amount"
               placeholder="0.00"
               prefix="$"
-              min="0"
-              step="0.01"
               inputmode="decimal"
+              autocomplete="off"
+              @update:model-value="setAmount"
             />
 
             <q-input
@@ -190,8 +192,16 @@
             class="submit-btn full-width"
             :color="draft.type === 'income' ? 'positive' : 'negative'"
             :disable="!isDraftValid"
-            :icon="draft.type === 'income' ? 'add' : 'remove'"
-            :label="draft.type === 'income' ? 'Add income' : 'Add expense'"
+            :icon="
+              isEditing ? 'save' : draft.type === 'income' ? 'add' : 'remove'
+            "
+            :label="
+              isEditing
+                ? 'Save changes'
+                : draft.type === 'income'
+                  ? 'Add income'
+                  : 'Add expense'
+            "
             type="submit"
           />
         </form>
@@ -208,23 +218,32 @@ import { todayISO } from '@/utils/date'
 
 const emit = defineEmits<{
   created: [monthKey: string]
+  updated: [monthKey: string]
 }>()
 
 const { currentAccount } = useMoneyManager()
 
 const {
   isTransactionDialogOpen,
+  isEditing,
   draft,
   isDraftValid,
   categoryOptions,
   selectedCategory,
+  setAmount,
   submitTransaction
 } = useTransactionDialog()
 
 function handleSubmit() {
+  const wasEditing = isEditing.value
   const monthKey = submitTransaction()
 
-  if (monthKey) emit('created', monthKey)
+  if (!monthKey) return
+  if (wasEditing) {
+    emit('updated', monthKey)
+  } else {
+    emit('created', monthKey)
+  }
 }
 </script>
 

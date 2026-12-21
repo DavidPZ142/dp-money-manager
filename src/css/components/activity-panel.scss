@@ -102,8 +102,20 @@
   font-size: 0.72rem;
 }
 
+.tx-item__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.tx-item__edit,
 .tx-item__delete {
   color: #a1a1aa;
+}
+
+.tx-item__edit:hover {
+  color: var(--mm-primary);
+  background: rgba(15, 118, 110, 0.08);
 }
 
 .tx-item__delete:hover {
