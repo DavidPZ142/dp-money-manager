@@ -343,18 +343,25 @@ const xTicks = computed<XTick[]>(() => {
   if (count === 0) return []
 
   const lastIndex = Math.max(count - 1, 1)
-  const indexes = Array.from(
-    new Set([0, 0.25, 0.5, 0.75, 1].map(ratio => Math.round(ratio * lastIndex)))
-  )
+  const days = new Set<number>([1])
 
-  return indexes.map((index, position) => {
+  for (let day = 5; day < count; day += 5) {
+    days.add(day)
+  }
+
+  days.add(count)
+
+  const sortedDays = Array.from(days).sort((a, b) => a - b)
+
+  return sortedDays.map((day, position) => {
+    const index = day - 1
     return {
-      day: index + 1,
+      day,
       x: PLOT_LEFT + (index / lastIndex) * PLOT_WIDTH,
       anchor:
         position === 0
           ? 'start'
-          : position === indexes.length - 1
+          : position === sortedDays.length - 1
             ? 'end'
             : 'middle'
     }

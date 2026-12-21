@@ -1,0 +1,99 @@
+// Styles for DeleteCategoryDialog.vue: delete confirmation and reassignment modal.
+
+.delete-category-dialog {
+  width: min(100%, 420px);
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 22px;
+}
+
+.delete-category-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.delete-category-dialog__heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.delete-category-dialog__icon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 14px;
+  color: var(--mm-expense);
+  background: var(--mm-expense-soft);
+}
+
+.delete-category-dialog__title {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.delete-category-dialog__body {
+  display: grid;
+  gap: 14px;
+  padding-top: 0;
+}
+
+.delete-category-preview {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 16px;
+  background: #fafafa;
+}
+
+.delete-category-preview__body {
+  min-width: 0;
+}
+
+.delete-category-preview__name {
+  margin: 0;
+  overflow: hidden;
+  color: var(--mm-ink);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.delete-category-preview__meta {
+  margin: 3px 0 0;
+  color: var(--mm-muted);
+  font-size: 0.72rem;
+}
+
+.delete-category-dialog__warning {
+  margin: 0;
+  color: var(--mm-muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.delete-category-selected {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.category-option__avatar {
+  min-width: 34px;
+  padding-right: 8px;
+}
+
+.delete-category-dialog__actions {
+  padding: 0 16px 16px;
+}

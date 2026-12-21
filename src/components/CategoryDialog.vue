@@ -4,13 +4,14 @@
       <q-card-section class="category-dialog__head">
         <div>
           <p class="eyebrow">Categories</p>
-          <h3 class="category-dialog__title">Add category</h3>
+          <h3 class="category-dialog__title">{{ dialogTitle }}</h3>
         </div>
         <q-btn flat round dense icon="close" v-close-popup aria-label="Close" />
       </q-card-section>
 
       <q-card-section class="category-dialog__body">
         <div
+          v-if="!isEditing"
           class="type-switch type-switch--compact"
           role="group"
           aria-label="Category type"
@@ -44,13 +45,32 @@
           </button>
         </div>
 
+        <div v-else class="category-dialog__type-badge">
+          <span
+            class="category-dialog__type-pill"
+            :class="
+              categoryDialogType === 'income' ? 'is-income' : 'is-expense'
+            "
+          >
+            <q-icon
+              :name="
+                categoryDialogType === 'income' ? 'south_west' : 'north_east'
+              "
+              size="14px"
+            />
+            {{ categoryDialogType === 'income' ? 'Income' : 'Expense' }}
+          </span>
+        </div>
+
         <q-input
-          v-model="newCategoryName"
+          v-model="categoryName"
           class="field"
           outlined
           label="Category name"
           maxlength="24"
           autocomplete="off"
+          @update:model-value="categoryError = ''"
+          @keyup.enter="saveCategory"
         />
 
         <div>
@@ -61,10 +81,10 @@
               :key="icon.id"
               type="button"
               class="icon-picker__option"
-              :class="{ 'is-selected': newCategoryIcon === icon.id }"
+              :class="{ 'is-selected': categoryIcon === icon.id }"
               :aria-label="icon.label"
-              :aria-pressed="newCategoryIcon === icon.id"
-              @click="newCategoryIcon = icon.id"
+              :aria-pressed="categoryIcon === icon.id"
+              @click="categoryIcon = icon.id"
             >
               <span
                 class="category-icon"
@@ -78,9 +98,9 @@
           </div>
         </div>
 
-        <p v-if="categoryError" class="category-dialog__error">{{
-          categoryError
-        }}</p>
+        <p v-if="categoryError" class="category-dialog__error">
+          {{ categoryError }}
+        </p>
       </q-card-section>
 
       <q-card-actions align="right" class="category-dialog__actions">
@@ -89,8 +109,8 @@
           unelevated
           no-caps
           color="primary"
-          label="Save category"
-          :disable="newCategoryName.trim().length === 0"
+          :label="submitLabel"
+          :disable="!canSubmit"
           @click="saveCategory"
         />
       </q-card-actions>
@@ -99,61 +119,119 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { CATEGORY_ICONS } from '@/constants/categoryIcons'
 import { useCategoryDialog } from '@/composables/useCategoryDialog'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import { useTransactionDialog } from '@/composables/useTransactionDialog'
 
-const { isCategoryDialogOpen, categoryDialogType } = useCategoryDialog()
-const { addCategory, getCategoriesByType } = useMoneyManager()
+const {
+  isCategoryDialogOpen,
+  categoryDialogMode,
+  categoryDialogType,
+  categoryDialogTargetId,
+  closeCategoryDialog
+} = useCategoryDialog()
+const { addCategory, updateCategory, getCategoryById, hasCategory } =
+  useMoneyManager()
 const { draft } = useTransactionDialog()
 
-const newCategoryName = ref('')
-const newCategoryIcon = ref('other')
+const categoryName = ref('')
+const categoryIcon = ref('other')
 const categoryError = ref('')
+
+const isEditing = computed(() => categoryDialogMode.value === 'edit')
+const dialogTitle = computed(() =>
+  isEditing.value ? 'Edit category' : 'Add category'
+)
+const submitLabel = computed(() =>
+  isEditing.value ? 'Save changes' : 'Save category'
+)
+
+const targetCategory = computed(() => {
+  if (!isEditing.value || categoryDialogTargetId.value === null) {
+    return undefined
+  }
+  return getCategoryById(categoryDialogTargetId.value)
+})
+
+const normalizedInputName = computed(() =>
+  categoryName.value.trim().replace(/\s+/g, ' ')
+)
+
+const hasChanges = computed(() => {
+  if (!isEditing.value) return true
+  if (!targetCategory.value) return false
+  return (
+    normalizedInputName.value !== targetCategory.value.name ||
+    categoryIcon.value !== targetCategory.value.icon
+  )
+})
+
+const canSubmit = computed(() => {
+  return normalizedInputName.value.length > 0 && hasChanges.value
+})
 
 watch(
   () => isCategoryDialogOpen.value,
   isOpen => {
-    if (isOpen) {
-      newCategoryName.value = ''
-      newCategoryIcon.value =
+    if (!isOpen) return
+
+    if (isEditing.value && targetCategory.value) {
+      categoryDialogType.value = targetCategory.value.type
+      categoryName.value = targetCategory.value.name
+      categoryIcon.value = targetCategory.value.icon
+    } else {
+      categoryName.value = ''
+      categoryIcon.value =
         categoryDialogType.value === 'income' ? 'salary' : 'other'
-      categoryError.value = ''
     }
+    categoryError.value = ''
   }
 )
 
 watch(
   () => categoryDialogType.value,
   type => {
-    if (isCategoryDialogOpen.value) {
-      newCategoryIcon.value = type === 'income' ? 'salary' : 'other'
+    if (isCategoryDialogOpen.value && !isEditing.value) {
+      categoryIcon.value = type === 'income' ? 'salary' : 'other'
       categoryError.value = ''
     }
   }
 )
 
 function saveCategory() {
-  const name = newCategoryName.value.trim()
-  if (!name) return
+  const name = normalizedInputName.value
+  if (!name || !hasChanges.value) return
 
-  const exists = getCategoriesByType(categoryDialogType.value).some(
-    category => {
-      return category.name.toLowerCase() === name.toLowerCase()
-    }
-  )
+  const targetId = isEditing.value ? categoryDialogTargetId.value : null
 
-  if (exists) {
+  if (hasCategory(name, categoryDialogType.value, targetId ?? undefined)) {
     categoryError.value = 'This category already exists for the selected type.'
+    return
+  }
+
+  if (isEditing.value) {
+    const saved =
+      targetId !== null &&
+      updateCategory(targetId, {
+        name,
+        icon: categoryIcon.value
+      })
+
+    if (!saved) {
+      categoryError.value = 'Could not update the category.'
+      return
+    }
+
+    closeCategoryDialog()
     return
   }
 
   const created = addCategory(
     name,
     categoryDialogType.value,
-    newCategoryIcon.value
+    categoryIcon.value
   )
   if (!created) {
     categoryError.value = 'Could not create the category.'
@@ -164,7 +242,7 @@ function saveCategory() {
     draft.categoryId = created.id
   }
 
-  isCategoryDialogOpen.value = false
+  closeCategoryDialog()
 }
 </script>
 

@@ -1,6 +1,6 @@
 # Money Manager - Project guide for agents
 
-> Last updated: 2026-12-17
+> Last updated: 2026-12-21
 > Status: functional local-first base, verified, with browser/device persistence,
 > multiple accounts, transaction export (CSV/JSON), and four dashboard views
 > (activity list, category spending donut, daily spending curve, six-month
@@ -62,7 +62,7 @@ Implemented and working:
   rendered in the page heading without a framing border, adapting its palette
   for both light and dark modes via CSS custom properties.
 - Floating action button (plus icon) in the bottom-right corner. It expands into
-  three actions: `New transaction`, `Add category`, and `Export data`.
+  three actions: `New transaction`, `Categories`, and `Export data`.
 - Quick form to add or edit income or expenses, inside a `New transaction` /
   `Edit transaction` modal opened from the floating action menu, by tapping the
   Income/Expenses summary cards (preselected to that type), or via the edit
@@ -76,9 +76,9 @@ Implemented and working:
 - Month selector (previous/next arrows and a month pill) on the right side of the page header, level with the "Overview" eyebrow. It defaults to the current device month; the month menu is only expandable when more than one month has transactions, otherwise the pill is static. A styled "This month" chip appears when another month is selected.
 - Compact **Income** and **Expenses** cards that show totals for the selected month of the active account with semantic colors. Clicking either card opens the transaction dialog preselected to that type.
 - Modern date picker (Quasar QDate in a popup) compatible with browser, Android, and iOS/Capacitor.
-- Category selector filtered by transaction type (Income/Expense categories are separate).
-- **Add category** action in the floating action menu opens a dialog to create a category.
-- Category creation includes type selection, name, and a selectable SVG icon from an expanded in-app catalog of 46 consistent 24x24 icons.
+- Category selector filtered by transaction type (Income/Expense categories are separate), with inline `New category` and `Manage` actions right below it so users can create or edit categories without leaving the transaction draft.
+- **Categories** action in the floating action menu opens `CategoryManagerDialog` to browse global categories by type (`Income` / `Expense`), see cross-account transaction usage counts, create a new category, edit an existing one, or delete a category (with reassignment if it is used by transactions; the last remaining category of a type cannot be deleted).
+- `CategoryDialog` works in both `create` and `edit` modes: creation includes type selection, name, and a selectable SVG icon from an expanded in-app catalog of 46 consistent 24x24 icons; editing locks the type (`Income`/`Expense` badge), checks for case-insensitive duplicates excluding itself, and disables saving until something changes.
 - Category is required when adding a transaction.
 - Month totals derived from transactions and cached per month; `balance` stays all-time.
 - Activity list expanded by default with a full-width `Hide activity` toggle to collapse it, sorted newest to oldest, paginated at 10 rows per page with `Load more`. The open/closed choice is respected when the selected month changes; only pagination resets.
@@ -165,8 +165,10 @@ src/
   components/AccountSwitcher.vue
   components/ActivityPanel.vue
   components/CategoryDialog.vue
+  components/CategoryManagerDialog.vue
   components/DailySpendingPanel.vue
   components/DeleteAccountDialog.vue
+  components/DeleteCategoryDialog.vue
   components/DeleteTransactionDialog.vue
   components/ExportDialog.vue
   components/MonthlyTrendPanel.vue
@@ -190,8 +192,10 @@ src/
   css/components/account-switcher.scss
   css/components/activity-panel.scss
   css/components/category-dialog.scss
+  css/components/category-manager-dialog.scss
   css/components/daily-spending.scss
   css/components/delete-account-dialog.scss
+  css/components/delete-category-dialog.scss
   css/components/delete-transaction-dialog.scss
   css/components/export-dialog.scss
   css/components/monthly-trend.scss

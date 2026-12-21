@@ -181,10 +181,29 @@
             </template>
           </q-select>
 
-          <p class="category-hint">
-            Need a new category? Open the + menu and choose
-            <span class="category-hint__action">Add category</span>.
-          </p>
+          <div class="category-hint">
+            <q-btn
+              flat
+              dense
+              no-caps
+              size="sm"
+              icon="add"
+              label="New category"
+              class="category-hint__btn"
+              @click="openCategoryDialog(draft.type)"
+            />
+            <span class="category-hint__sep" aria-hidden="true">·</span>
+            <q-btn
+              flat
+              dense
+              no-caps
+              size="sm"
+              icon="edit"
+              label="Manage"
+              class="category-hint__btn"
+              @click="openCategoryManager(draft.type)"
+            />
+          </div>
 
           <q-btn
             unelevated
@@ -212,6 +231,7 @@
 
 <script setup lang="ts">
 import { getCategoryIcon } from '@/constants/categoryIcons'
+import { useCategoryDialog } from '@/composables/useCategoryDialog'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import { useTransactionDialog } from '@/composables/useTransactionDialog'
 import { todayISO } from '@/utils/date'
@@ -222,6 +242,7 @@ const emit = defineEmits<{
 }>()
 
 const { currentAccount } = useMoneyManager()
+const { openCategoryDialog, openCategoryManager } = useCategoryDialog()
 
 const {
   isTransactionDialogOpen,

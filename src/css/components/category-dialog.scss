@@ -43,6 +43,33 @@
   font-size: 0.76rem;
 }
 
+.category-dialog__type-badge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.category-dialog__type-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.category-dialog__type-pill.is-income {
+  background: var(--mm-income-soft);
+  color: var(--mm-income);
+}
+
+.category-dialog__type-pill.is-expense {
+  background: var(--mm-expense-soft);
+  color: var(--mm-expense);
+}
+
 .category-dialog__label {
   margin-bottom: 8px;
   font-weight: 600;

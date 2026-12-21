@@ -13,6 +13,7 @@ import type {
   Account,
   AccountUpdate,
   Category,
+  CategoryUpdate,
   MonthTotals,
   Transaction,
   TransactionDraft,
@@ -746,14 +747,27 @@ export function useMoneyManager() {
     return points
   }
 
-  function hasCategory(name: string, type: TransactionType) {
+  function hasCategory(name: string, type: TransactionType, exceptId?: number) {
     const normalizedName = normalizeName(name).toLowerCase()
 
     return categories.value.some(category => {
+      if (exceptId !== undefined && category.id === exceptId) return false
       return (
         category.type === type && category.name.toLowerCase() === normalizedName
       )
     })
+  }
+
+  function getCategoryUsageCount(id: number) {
+    let count = 0
+
+    for (const list of Object.values(transactionsByAccount.value)) {
+      for (const transaction of list) {
+        if (transaction.categoryId === id) count += 1
+      }
+    }
+
+    return count
   }
 
   function addCategory(name: string, type: TransactionType, icon = 'other') {
@@ -781,6 +795,55 @@ export function useMoneyManager() {
     categories.value.push(category)
 
     return category
+  }
+
+  function updateCategory(id: number, patch: CategoryUpdate) {
+    const category = categoryById.value.get(id)
+    if (!category) return false
+
+    const nextName =
+      patch.name !== undefined ? normalizeName(patch.name) : category.name
+    if (!nextName) return false
+    if (hasCategory(nextName, category.type, id)) return false
+
+    category.name = nextName
+    if (patch.icon !== undefined) {
+      category.icon = normalizeIconId(patch.icon, category.icon)
+    }
+
+    return true
+  }
+
+  function removeCategory(id: number, replacementCategoryId?: number) {
+    const category = categoryById.value.get(id)
+    if (!category) return false
+
+    const sameType = categories.value.filter(
+      item => item.type === category.type
+    )
+    if (sameType.length <= 1) return false
+
+    const usageCount = getCategoryUsageCount(id)
+    if (usageCount > 0) {
+      if (replacementCategoryId === undefined || replacementCategoryId === id) {
+        return false
+      }
+
+      const replacement = categoryById.value.get(replacementCategoryId)
+      if (!replacement || replacement.type !== category.type) return false
+
+      for (const list of Object.values(transactionsByAccount.value)) {
+        for (const transaction of list) {
+          if (transaction.categoryId === id) {
+            transaction.categoryId = replacement.id
+          }
+        }
+      }
+    }
+
+    categories.value = categories.value.filter(item => item.id !== id)
+
+    return true
   }
 
   function currentTransactions() {
@@ -937,7 +1000,11 @@ export function useMoneyManager() {
     addAccount,
     updateAccount,
     removeAccount,
+    hasCategory,
     addCategory,
+    updateCategory,
+    removeCategory,
+    getCategoryUsageCount,
     getCategoriesByType,
     getCategoryById,
     getCategoryName,

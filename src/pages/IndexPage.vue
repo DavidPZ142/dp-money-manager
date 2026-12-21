@@ -240,10 +240,10 @@
         <q-fab-action
           color="white"
           text-color="primary"
-          icon="create_new_folder"
-          label="Add category"
+          icon="category"
+          label="Categories"
           label-position="left"
-          @click="handleAddCategory"
+          @click="handleManageCategories"
         />
 
         <q-fab-action
@@ -258,6 +258,7 @@
     </q-page-sticky>
 
     <TransactionDialog @created="selectMonth" @updated="selectMonth" />
+    <CategoryManagerDialog />
     <CategoryDialog />
     <AccountDialog />
     <ExportDialog />
@@ -282,6 +283,7 @@ import AccountDialog from '@/components/AccountDialog.vue'
 import AccountSwitcher from '@/components/AccountSwitcher.vue'
 import ActivityPanel from '@/components/ActivityPanel.vue'
 import CategoryDialog from '@/components/CategoryDialog.vue'
+import CategoryManagerDialog from '@/components/CategoryManagerDialog.vue'
 import DailySpendingPanel from '@/components/DailySpendingPanel.vue'
 import DeleteAccountDialog from '@/components/DeleteAccountDialog.vue'
 import DeleteTransactionDialog from '@/components/DeleteTransactionDialog.vue'
@@ -312,7 +314,7 @@ const {
   removeAccount
 } = useMoneyManager()
 
-const { openCategoryDialog } = useCategoryDialog()
+const { openCategoryManager } = useCategoryDialog()
 
 const { openExportDialog } = useExportDialog()
 
@@ -368,9 +370,9 @@ function handleOpenTransaction(type: TransactionType) {
   openTransactionDialog(type)
 }
 
-function handleAddCategory() {
+function handleManageCategories() {
   isQuickActionsOpen.value = false
-  openCategoryDialog(draft.type)
+  openCategoryManager(draft.type)
 }
 
 function handleExportData() {

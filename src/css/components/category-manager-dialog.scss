@@ -1,0 +1,118 @@
+// Styles for CategoryManagerDialog.vue: browse and edit global categories.
+
+.category-manager {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 440px);
+  max-height: min(88vh, 680px);
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 22px;
+}
+
+.category-manager__head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+}
+
+.category-manager__title {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.category-manager__subtitle {
+  margin: 2px 0 0;
+  color: var(--mm-muted);
+  font-size: 0.76rem;
+}
+
+.category-manager__controls {
+  flex: 0 0 auto;
+  padding-top: 0;
+  padding-bottom: 10px;
+}
+
+.category-manager__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-top: 4px;
+  padding-bottom: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.category-manager__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.category-manager__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px;
+  border: 1px solid var(--mm-border);
+  border-radius: 14px;
+  background: var(--mm-surface);
+}
+
+.category-manager__meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.category-manager__name {
+  margin: 0;
+  color: var(--mm-ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.category-manager__usage {
+  margin: 1px 0 0;
+  color: var(--mm-muted);
+  font-size: 0.74rem;
+}
+
+.category-manager__row-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+}
+
+.category-manager__action {
+  color: var(--mm-muted);
+}
+
+.category-manager__action:hover {
+  color: var(--mm-ink);
+}
+
+.category-manager__action--delete:hover {
+  color: var(--mm-expense);
+}
+
+.category-manager__empty {
+  margin: 24px 0;
+  color: var(--mm-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.category-manager__actions {
+  flex: 0 0 auto;
+  padding: 10px 16px 16px;
+  border-top: 1px solid var(--mm-border);
+}
