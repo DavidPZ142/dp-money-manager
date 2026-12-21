@@ -422,17 +422,21 @@ and the default vertical logo no longer exist.
   profile name and opens the profile dialog in edit mode. It has no drawer and
   no page actions.
 - `useUserProfile.ts` keeps shared profile state at module level: `profile`
-  (`{ name }`), `profileName`, `hasProfile`, `profileDialogMode` (`onboarding`
-  | `edit`), `isProfileDialogOpen`, `setProfileName(name)` (normalized name,
-  trimmed, whitespace-collapsed, max 32 chars; rejects empty names),
-  `openProfileDialog()`, and `closeProfileDialog()` (refuses to close while
-  no name is stored). State initializes with the dialog open whenever the
-  stored profile is empty, and reopens onboarding if the profile becomes empty.
+  (`{ name, showCents }`), `profileName`, `showCents` (defaults to `false`),
+  `hasProfile`, `profileDialogMode` (`onboarding` | `edit`),
+  `isProfileDialogOpen`, `setProfileName(name)` (normalized name, trimmed,
+  whitespace-collapsed, max 32 chars; rejects empty names),
+  `setShowCents(value)`, `openProfileDialog()`, and `closeProfileDialog()`
+  (refuses to close while no name is stored). State initializes with the dialog
+  open whenever the stored profile is empty, and reopens onboarding if the
+  profile becomes empty.
 - `ProfileDialog.vue` owns the onboarding/edit profile modal. In onboarding it
   is persistent (no ESC, backdrop, or close button; no Cancel), the submit
   action is disabled while the input is empty, and saving stores the name and
-  closes it. In edit mode it preloads the current name and offers close/cancel
-  and `Save changes`.
+  closes it. In edit mode it preloads the current name and `showCents` setting,
+  shows a horizontal divider with a `Settings` section and a `Show cents` toggle
+  switch (controlling decimal display in the UI and exports, without altering
+  stored decimals), and offers close/cancel and `Save changes`.
 
 ### Dates and time zones
 
@@ -461,8 +465,10 @@ and the default vertical logo no longer exist.
     so existing v2 data keeps working without migration).
   - `mm.transactions.v2.account.<accountId>`: transactions of every non-default
     account. The key is created (`[]`) as soon as the account is created.
-  - `mm.profile.v1`: `UserProfile` (`{ name }`). Starts empty (`{ name: '' }`)
-    when missing or invalid, which triggers the blocking onboarding dialog.
+  - `mm.profile.v1`: `UserProfile` (`{ name, showCents }`). Starts empty
+    (`{ name: '', showCents: false }`) when missing or invalid, which triggers
+    the blocking onboarding dialog. Existing profiles without `showCents`
+    default to `false`.
   - `mm.view.v1`: selected dashboard view (`activity` | `categories` |
     `daily` | `trend`). Defaults to `activity` when missing or invalid.
 - On startup, stored JSON is loaded and validated.

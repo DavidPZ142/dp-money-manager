@@ -13,7 +13,7 @@ function normalizeName(value: unknown) {
 }
 
 function emptyProfile(): UserProfile {
-  return { name: '' }
+  return { name: '', showCents: false }
 }
 
 function canUseStorage() {
@@ -30,7 +30,10 @@ function loadStoredProfile(): UserProfile {
     if (!raw) return emptyProfile()
 
     const parsed = JSON.parse(raw) as Partial<UserProfile> | null
-    return { name: normalizeName(parsed?.name) }
+    return {
+      name: normalizeName(parsed?.name),
+      showCents: parsed?.showCents === true
+    }
   } catch {
     return emptyProfile()
   }
@@ -74,8 +77,12 @@ export function useUserProfile() {
     const name = normalizeName(value)
     if (!name) return false
 
-    profile.value = { name }
+    profile.value = { ...profile.value, name }
     return true
+  }
+
+  function setShowCents(value: boolean) {
+    profile.value = { ...profile.value, showCents: Boolean(value) }
   }
 
   function openProfileDialog() {
@@ -93,10 +100,12 @@ export function useUserProfile() {
   return {
     profile,
     profileName: computed(() => profile.value.name),
+    showCents: computed(() => profile.value.showCents),
     hasProfile,
     profileDialogMode,
     isProfileDialogOpen,
     setProfileName,
+    setShowCents,
     openProfileDialog,
     closeProfileDialog
   }

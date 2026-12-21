@@ -1,9 +1,17 @@
+import { useUserProfile } from '@/composables/useUserProfile'
 import type { TransactionType } from '@/types/transaction'
 import { monthKeyToEpoch } from '@/utils/date'
+
+const { showCents } = useUserProfile()
 
 const amountFormatter = new Intl.NumberFormat('en-US', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2
+})
+
+const wholeAmountFormatter = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0
 })
 
 const shortDateFormatter = new Intl.DateTimeFormat('en-US', {
@@ -35,9 +43,14 @@ const compactAmountFormatter = new Intl.NumberFormat('en-US', {
 
 export function formatCurrency(value: number) {
   const safeValue = Number.isFinite(value) ? value : 0
-  const sign = safeValue < 0 ? '-' : ''
+  const withCents = showCents.value
+  const magnitude = withCents
+    ? Math.round(Math.abs(safeValue) * 100) / 100
+    : Math.round(Math.abs(safeValue))
+  const sign = safeValue < 0 && magnitude > 0 ? '-' : ''
+  const formatter = withCents ? amountFormatter : wholeAmountFormatter
 
-  return `${sign}$${amountFormatter.format(Math.abs(safeValue))}`
+  return `${sign}$${formatter.format(magnitude)}`
 }
 
 /** Short currency label for chart axes (for example `$25` or `$1.2K`). */

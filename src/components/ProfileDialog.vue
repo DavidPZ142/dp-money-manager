@@ -42,6 +42,49 @@
           autocomplete="name"
           @keyup.enter="saveProfile"
         />
+
+        <template v-if="!isOnboarding">
+          <hr class="profile-dialog__divider" />
+
+          <div class="profile-dialog__settings">
+            <p class="eyebrow profile-dialog__settings-title">Settings</p>
+
+            <button
+              type="button"
+              role="switch"
+              class="setting-row"
+              :aria-checked="showCentsDraft"
+              @click="showCentsDraft = !showCentsDraft"
+            >
+              <span class="setting-row__icon" aria-hidden="true">
+                <q-icon name="payments" size="18px" />
+              </span>
+
+              <span class="setting-row__content">
+                <span class="setting-row__title-line">
+                  <span class="setting-row__title">Show cents</span>
+                  <span
+                    class="setting-row__preview"
+                    :class="{ 'setting-row__preview--active': showCentsDraft }"
+                  >
+                    {{ showCentsDraft ? '$12.34' : '$12' }}
+                  </span>
+                </span>
+                <span class="setting-row__copy">
+                  Display decimals in amounts and exports.
+                </span>
+              </span>
+
+              <span
+                class="setting-switch"
+                :class="{ 'setting-switch--on': showCentsDraft }"
+                aria-hidden="true"
+              >
+                <span class="setting-switch__thumb" />
+              </span>
+            </button>
+          </div>
+        </template>
       </q-card-section>
 
       <q-card-actions align="right" class="profile-dialog__actions">
@@ -75,15 +118,18 @@ import {
 
 const {
   profileName,
+  showCents,
   hasProfile,
   profileDialogMode,
   isProfileDialogOpen,
   setProfileName,
+  setShowCents,
   closeProfileDialog
 } = useUserProfile()
 
 const nameInput = ref<QInput | null>(null)
 const nameDraft = ref('')
+const showCentsDraft = ref(false)
 
 const isOnboarding = computed(
   () => !hasProfile.value || profileDialogMode.value === 'onboarding'
@@ -107,6 +153,7 @@ watch(
 
     nameDraft.value =
       profileDialogMode.value === 'edit' ? profileName.value : ''
+    showCentsDraft.value = showCents.value
   }
 )
 
@@ -127,6 +174,7 @@ function handleVisibility(value: boolean) {
 
 function saveProfile() {
   if (!setProfileName(nameDraft.value)) return
+  if (!isOnboarding.value) setShowCents(showCentsDraft.value)
   closeProfileDialog()
 }
 </script>

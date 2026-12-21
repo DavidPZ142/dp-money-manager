@@ -13,6 +13,7 @@ interface CollectRowsInput extends ScopeInput {
   getCategoryName: (id: number) => string
   fromISO: string
   toISO: string
+  showCents?: boolean
 }
 
 const MIME_TYPES: Record<ExportFormat, string> = {
@@ -56,7 +57,8 @@ export function collectExportRows({
   getCategoryName,
   scope,
   fromISO,
-  toISO
+  toISO,
+  showCents = true
 }: CollectRowsInput): ExportRow[] {
   const fromEpoch = isoToEpoch(fromISO)
   const toEpoch = isoToEpoch(toISO)
@@ -80,10 +82,14 @@ export function collectExportRows({
   })
 
   return entries.map(({ account, transaction }) => {
+    const amount = showCents
+      ? Math.round(transaction.amount * 100) / 100
+      : Math.round(transaction.amount)
+
     return {
       account: account.name,
       title: transaction.title,
-      amount: Math.round(transaction.amount * 100) / 100,
+      amount,
       type: transaction.type,
       category: getCategoryName(transaction.categoryId),
       date: epochToISO(transaction.date)
@@ -99,15 +105,19 @@ function escapeCsvValue(value: string) {
  * RFC 4180 CSV with a UTF-8 BOM so Excel detects the encoding, and CRLF line
  * endings. Amounts stay plain numbers so spreadsheets parse them.
  */
-export function toCsv(rows: ExportRow[]) {
+export function toCsv(rows: ExportRow[], showCents = true) {
   const lines = [CSV_HEADER.join(',')]
 
   for (const row of rows) {
+    const formattedAmount = showCents
+      ? row.amount.toFixed(2)
+      : String(Math.round(row.amount))
+
     lines.push(
       [
         escapeCsvValue(row.account),
         escapeCsvValue(row.title),
-        row.amount.toFixed(2),
+        formattedAmount,
         row.type,
         escapeCsvValue(row.category),
         row.date

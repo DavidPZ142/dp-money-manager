@@ -270,6 +270,7 @@ import { computed, ref, watch } from 'vue'
 import { getCategoryIcon } from '@/constants/categoryIcons'
 import { useExportDialog } from '@/composables/useExportDialog'
 import { useMoneyManager } from '@/composables/useMoneyManager'
+import { useUserProfile } from '@/composables/useUserProfile'
 import type { ExportFormat, ExportPreset, ExportScope } from '@/types/export'
 import {
   buildExportFilename,
@@ -299,6 +300,7 @@ const {
   getAccountTransactions,
   getCategoryName
 } = useMoneyManager()
+const { showCents } = useUserProfile()
 
 const formatOptions: Array<{
   id: ExportFormat
@@ -340,7 +342,8 @@ const rows = computed(() => {
     getCategoryName,
     scope: scope.value,
     fromISO: fromISO.value,
-    toISO: toISO.value
+    toISO: toISO.value,
+    showCents: showCents.value
   })
 })
 
@@ -474,7 +477,9 @@ async function handleExport() {
   if (!canExport.value || isExporting.value) return
 
   const content =
-    format.value === 'csv' ? toCsv(rows.value) : toJson(rows.value)
+    format.value === 'csv'
+      ? toCsv(rows.value, showCents.value)
+      : toJson(rows.value)
 
   errorMessage.value = ''
   isExporting.value = true
