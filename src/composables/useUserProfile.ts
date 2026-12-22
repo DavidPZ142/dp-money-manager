@@ -1,4 +1,8 @@
 import { computed, ref, watch } from 'vue'
+import {
+  DEFAULT_PROFILE_ICON,
+  isValidProfileIcon
+} from '@/constants/profileIcons'
 import type { UserProfile } from '@/types/profile'
 
 const PROFILE_STORAGE_KEY = 'mm.profile.v1'
@@ -13,7 +17,7 @@ function normalizeName(value: unknown) {
 }
 
 function emptyProfile(): UserProfile {
-  return { name: '', showCents: false }
+  return { name: '', icon: DEFAULT_PROFILE_ICON, showCents: false }
 }
 
 function canUseStorage() {
@@ -32,6 +36,9 @@ function loadStoredProfile(): UserProfile {
     const parsed = JSON.parse(raw) as Partial<UserProfile> | null
     return {
       name: normalizeName(parsed?.name),
+      icon: isValidProfileIcon(parsed?.icon)
+        ? parsed.icon
+        : DEFAULT_PROFILE_ICON,
       showCents: parsed?.showCents === true
     }
   } catch {
@@ -81,6 +88,11 @@ export function useUserProfile() {
     return true
   }
 
+  function setProfileIcon(value: string) {
+    const icon = isValidProfileIcon(value) ? value : DEFAULT_PROFILE_ICON
+    profile.value = { ...profile.value, icon }
+  }
+
   function setShowCents(value: boolean) {
     profile.value = { ...profile.value, showCents: Boolean(value) }
   }
@@ -100,11 +112,13 @@ export function useUserProfile() {
   return {
     profile,
     profileName: computed(() => profile.value.name),
+    profileIcon: computed(() => profile.value.icon),
     showCents: computed(() => profile.value.showCents),
     hasProfile,
     profileDialogMode,
     isProfileDialogOpen,
     setProfileName,
+    setProfileIcon,
     setShowCents,
     openProfileDialog,
     closeProfileDialog

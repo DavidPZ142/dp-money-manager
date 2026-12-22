@@ -40,9 +40,17 @@
   outline-offset: 2px;
 }
 
-.app-header__badge .q-icon {
+.app-header__avatar {
+  display: inline-grid;
   flex: 0 0 auto;
+  place-items: center;
   color: var(--mm-primary);
+
+  :deep(svg) {
+    display: block;
+    width: 17px;
+    height: 17px;
+  }
 }
 
 .app-header__name {

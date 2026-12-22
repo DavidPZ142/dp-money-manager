@@ -23,12 +23,18 @@
 .profile-dialog__icon {
   display: grid;
   flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border-radius: 14px;
   color: var(--mm-primary);
   background: rgba(15, 118, 110, 0.12);
+
+  :deep(svg) {
+    display: block;
+    width: 24px;
+    height: 24px;
+  }
 }
 
 .profile-dialog__title {
@@ -49,6 +55,55 @@
   color: var(--mm-muted);
   font-size: 0.78rem;
   line-height: 1.5;
+}
+
+.profile-dialog__avatar-section {
+  display: grid;
+  gap: 8px;
+}
+
+.profile-dialog__avatar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.profile-dialog__avatar-label {
+  margin: 0;
+}
+
+.profile-dialog__avatar-name {
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--mm-primary);
+  background: rgba(15, 118, 110, 0.1);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.profile-icon-picker__option {
+  color: var(--mm-ink);
+
+  &:hover {
+    color: var(--mm-primary);
+    transform: translateY(-1px);
+  }
+
+  &.is-selected {
+    color: var(--mm-primary);
+  }
+}
+
+.profile-icon-picker__svg {
+  display: inline-grid;
+  place-items: center;
+
+  :deep(svg) {
+    display: block;
+    width: 22px;
+    height: 22px;
+  }
 }
 
 .profile-dialog__divider {

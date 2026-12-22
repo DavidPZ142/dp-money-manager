@@ -50,14 +50,17 @@ changes the all-time balance.
 Implemented and working:
 
 - Clean header with the `Money Manager` title and a compact profile badge
-  showing a `person` icon plus the stored profile name. Tapping the badge opens
-  the profile dialog in edit mode. The side drawer was removed; navigation is
-  scroll-based on the single page.
-- Local user profile (`mm.profile.v1`, `{ name }`) initialized empty. While the
-  name is missing, a persistent onboarding dialog (`ProfileDialog`) blocks the
-  app: it cannot be dismissed by ESC, backdrop, or close button, and only the
-  `Get started` action becomes available once a non-empty name is entered. The
-  badge falls back to `Personal` until a name is saved.
+  showing the user's selected SVG profile avatar icon plus the stored profile
+  name. Tapping the badge opens the profile dialog in edit mode. The side drawer
+  was removed; navigation is scroll-based on the single page.
+- Local user profile (`mm.profile.v1`, `{ name, icon, showCents }`) initialized
+  empty with the default avatar (`cool`). While the name is missing, a
+  persistent onboarding dialog (`ProfileDialog`) blocks the app: it cannot be
+  dismissed by ESC, backdrop, or close button, and only the `Get started` action
+  becomes available once a non-empty name is entered. Both onboarding and edit
+  modes let the user pick from 18 fun custom SVG avatar icons defined in
+  `src/constants/profileIcons.ts`, separate from the category icon catalog.
+  The badge falls back to `Personal` until a name is saved.
 - Theme-aware inline SVG app logo (`APP_LOGO_SVG` in `src/constants/logo.ts`)
   rendered in the page heading without a framing border, adapting its palette
   for both light and dark modes via CSS custom properties.
@@ -187,6 +190,7 @@ src/
   constants/categoryColors.ts
   constants/categoryIcons.ts
   constants/logo.ts
+  constants/profileIcons.ts
   css/app.scss
   css/components/account-dialog.scss
   css/components/account-switcher.scss

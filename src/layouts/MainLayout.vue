@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <q-layout view="lHh Lpr lFf">
     <q-header class="app-header">
       <q-toolbar class="app-toolbar">
@@ -10,7 +10,11 @@
           aria-label="Edit profile"
           @click="openProfileDialog"
         >
-          <q-icon name="person" size="14px" />
+          <span
+            class="app-header__avatar"
+            aria-hidden="true"
+            v-html="badgeAvatar.svg"
+          />
           <span class="app-header__name">{{ badgeName }}</span>
         </button>
       </q-toolbar>
@@ -27,11 +31,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import ProfileDialog from '@/components/ProfileDialog.vue'
+import { getProfileIcon } from '@/constants/profileIcons'
 import { useUserProfile } from '@/composables/useUserProfile'
 
-const { profileName, openProfileDialog } = useUserProfile()
+const { profileName, profileIcon, openProfileDialog } = useUserProfile()
 
 const badgeName = computed(() => profileName.value || 'Personal')
+const badgeAvatar = computed(() => getProfileIcon(profileIcon.value))
 </script>
 
 <style scoped lang="scss" src="../css/layouts/main-layout.scss"></style>

@@ -229,8 +229,8 @@
         aria-label="Quick actions"
       >
         <q-fab-action
-          color="primary"
-          text-color="white"
+          color="white"
+          text-color="primary"
           icon="receipt_long"
           label="New transaction"
           label-position="left"

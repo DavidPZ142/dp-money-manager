@@ -10,9 +10,11 @@
     <q-card class="profile-dialog">
       <q-card-section class="profile-dialog__head">
         <div class="profile-dialog__heading">
-          <span class="profile-dialog__icon">
-            <q-icon name="person" size="20px" />
-          </span>
+          <span
+            class="profile-dialog__icon"
+            aria-hidden="true"
+            v-html="selectedIconOption.svg"
+          />
           <div>
             <p class="eyebrow">Profile</p>
             <h3 class="profile-dialog__title">{{ dialogTitle }}</h3>
@@ -42,6 +44,37 @@
           autocomplete="name"
           @keyup.enter="saveProfile"
         />
+
+        <div class="profile-dialog__avatar-section">
+          <div class="profile-dialog__avatar-head">
+            <p class="eyebrow profile-dialog__avatar-label">Avatar</p>
+            <span class="profile-dialog__avatar-name">
+              {{ selectedIconOption.label }}
+            </span>
+          </div>
+          <div
+            class="icon-picker profile-icon-picker"
+            role="radiogroup"
+            aria-label="Profile avatar"
+          >
+            <button
+              v-for="icon in PROFILE_ICONS"
+              :key="icon.id"
+              type="button"
+              class="icon-picker__option profile-icon-picker__option"
+              :class="{ 'is-selected': iconDraft === icon.id }"
+              :aria-label="icon.label"
+              :aria-pressed="iconDraft === icon.id"
+              @click="iconDraft = icon.id"
+            >
+              <span
+                class="profile-icon-picker__svg"
+                aria-hidden="true"
+                v-html="icon.svg"
+              />
+            </button>
+          </div>
+        </div>
 
         <template v-if="!isOnboarding">
           <hr class="profile-dialog__divider" />
@@ -112,24 +145,34 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import type { QInput } from 'quasar'
 import {
+  DEFAULT_PROFILE_ICON,
+  PROFILE_ICONS,
+  getProfileIcon
+} from '@/constants/profileIcons'
+import {
   PROFILE_NAME_MAX_LENGTH,
   useUserProfile
 } from '@/composables/useUserProfile'
 
 const {
   profileName,
+  profileIcon,
   showCents,
   hasProfile,
   profileDialogMode,
   isProfileDialogOpen,
   setProfileName,
+  setProfileIcon,
   setShowCents,
   closeProfileDialog
 } = useUserProfile()
 
 const nameInput = ref<QInput | null>(null)
 const nameDraft = ref('')
+const iconDraft = ref(DEFAULT_PROFILE_ICON)
 const showCentsDraft = ref(false)
+
+const selectedIconOption = computed(() => getProfileIcon(iconDraft.value))
 
 const isOnboarding = computed(
   () => !hasProfile.value || profileDialogMode.value === 'onboarding'
@@ -139,8 +182,8 @@ const dialogTitle = computed(() =>
 )
 const dialogCopy = computed(() =>
   isOnboarding.value
-    ? 'Enter your name to start tracking your money. The app stays locked until your profile has a name.'
-    : 'Update the name shown in the header badge.'
+    ? 'Enter your name and pick an avatar to get started. The app stays locked until your profile has a name.'
+    : 'Update the name and avatar shown in the header badge.'
 )
 const submitLabel = computed(() =>
   isOnboarding.value ? 'Get started' : 'Save changes'
@@ -153,6 +196,10 @@ watch(
 
     nameDraft.value =
       profileDialogMode.value === 'edit' ? profileName.value : ''
+    iconDraft.value =
+      profileDialogMode.value === 'edit'
+        ? profileIcon.value
+        : DEFAULT_PROFILE_ICON
     showCentsDraft.value = showCents.value
   }
 )
@@ -174,6 +221,7 @@ function handleVisibility(value: boolean) {
 
 function saveProfile() {
   if (!setProfileName(nameDraft.value)) return
+  setProfileIcon(iconDraft.value)
   if (!isOnboarding.value) setShowCents(showCentsDraft.value)
   closeProfileDialog()
 }
