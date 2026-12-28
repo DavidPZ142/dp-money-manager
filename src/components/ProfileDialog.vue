@@ -216,6 +216,49 @@
             </button>
           </div>
 
+          <button
+            v-if="!isOnboarding"
+            type="button"
+            class="setting-row"
+            role="switch"
+            :aria-checked="autoBackupEnabled"
+            :aria-label="t('profileDialog.autoBackupAria')"
+            @click="toggleAutoBackup"
+          >
+            <span class="setting-row__icon" aria-hidden="true">
+              <q-icon name="schedule" size="18px" />
+            </span>
+
+            <span class="setting-row__content">
+              <span class="setting-row__title-row">
+                <span class="setting-row__title">
+                  {{ t('profileDialog.autoBackupTitle') }}
+                </span>
+              </span>
+              <span class="setting-row__copy">
+                {{ t('profileDialog.autoBackupCopy') }}
+              </span>
+              <span
+                v-if="autoBackupEnabled && lastAutoBackupDate"
+                class="setting-row__copy"
+              >
+                {{
+                  t('profileDialog.autoBackupLastRun', {
+                    date: lastAutoBackupDate
+                  })
+                }}
+              </span>
+            </span>
+
+            <span
+              class="setting-switch"
+              :class="{ 'setting-switch--on': autoBackupEnabled }"
+              aria-hidden="true"
+            >
+              <span class="setting-switch__thumb" />
+            </span>
+          </button>
+
           <input
             ref="fileInput"
             class="backup-file-input"
@@ -312,6 +355,7 @@ import {
   getProfileIcon
 } from '@/constants/profileIcons'
 import { useActiveView } from '@/composables/useActiveView'
+import { useAutoBackup } from '@/composables/useAutoBackup'
 import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import { useRecurringTransactions } from '@/composables/useRecurringTransactions'
@@ -364,6 +408,8 @@ const {
 } = useMoneyManager()
 
 const { activeView, setActiveView } = useActiveView()
+const { autoBackupEnabled, lastAutoBackupDate, toggleAutoBackup } =
+  useAutoBackup()
 const { recurringTransactions, replaceAllRecurring } =
   useRecurringTransactions()
 

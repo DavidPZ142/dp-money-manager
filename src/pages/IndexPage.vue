@@ -26,19 +26,39 @@
 
       <section
         class="balance-card"
-        :aria-label="t('overview.totalBalanceAria', { account: accountLabel })"
+        :class="{ 'is-peeking': isPeekingAllAccounts }"
+        :aria-label="
+          isPeekingAllAccounts
+            ? t('overview.allAccountsTotal')
+            : t('overview.totalBalanceAria', { account: accountLabel })
+        "
       >
         <div class="balance-card__top">
           <div class="balance-card__heading">
             <span class="balance-card__icon">
-              <q-icon name="account_balance_wallet" size="20px" />
+              <q-icon
+                :name="
+                  isPeekingAllAccounts
+                    ? 'account_balance'
+                    : 'account_balance_wallet'
+                "
+                size="20px"
+              />
             </span>
             <div>
-              <p class="balance-card__label">{{
-                t('overview.totalBalance')
-              }}</p>
+              <p class="balance-card__label">
+                {{
+                  isPeekingAllAccounts
+                    ? t('overview.allAccountsTotal')
+                    : t('overview.totalBalance')
+                }}
+              </p>
               <p class="balance-card__caption">
-                {{ t('overview.allTimeBalanceIn', { account: accountLabel }) }}
+                {{
+                  isPeekingAllAccounts
+                    ? t('overview.allAccountsCount', { count: accounts.length })
+                    : t('overview.allTimeBalanceIn', { account: accountLabel })
+                }}
               </p>
             </div>
           </div>
@@ -46,9 +66,66 @@
           <AccountSwitcher @delete="requestAccountDelete" />
         </div>
 
-        <p class="balance-card__amount" :class="{ 'is-negative': balance < 0 }">
-          {{ formatCurrency(balance) }}
-        </p>
+        <div
+          class="balance-card__hold-area"
+          :class="{ 'is-holdable': hasMultipleAccounts }"
+          :role="hasMultipleAccounts ? 'button' : undefined"
+          :tabindex="hasMultipleAccounts ? 0 : undefined"
+          :aria-label="
+            hasMultipleAccounts
+              ? t('overview.allAccountsPeekAria', {
+                  amount: formatCurrency(totalAllAccountsBalance)
+                })
+              : undefined
+          "
+          @pointerdown="startBalancePeek"
+          @pointerup="endBalancePeek"
+          @pointerleave="endBalancePeek"
+          @pointercancel="endBalancePeek"
+          @contextmenu.prevent
+          @keydown.space.prevent="showBalancePeekNow"
+          @keydown.enter.prevent="showBalancePeekNow"
+          @keyup.space="endBalancePeek"
+          @keyup.enter="endBalancePeek"
+          @blur="endBalancePeek"
+        >
+          <div class="balance-card__amount-row">
+            <p
+              class="balance-card__amount"
+              :class="{ 'is-negative': displayedBalance < 0 }"
+            >
+              {{ formatCurrency(displayedBalance) }}
+            </p>
+
+            <span
+              v-if="hasMultipleAccounts && !isPeekingAllAccounts"
+              class="balance-card__hint"
+              aria-hidden="true"
+            >
+              <q-icon name="touch_app" size="14px" />
+              <span>{{ t('overview.holdForTotal') }}</span>
+            </span>
+          </div>
+
+          <div
+            v-if="isPeekingAllAccounts && hasMultipleAccounts"
+            class="balance-card__breakdown"
+          >
+            <div
+              v-for="item in accountBreakdown"
+              :key="item.id"
+              class="balance-card__breakdown-pill"
+            >
+              <span class="balance-card__breakdown-name">{{ item.name }}</span>
+              <span
+                class="balance-card__breakdown-amount"
+                :class="{ 'is-negative': item.balance < 0 }"
+              >
+                {{ formatCurrency(item.balance) }}
+              </span>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section class="summary-grid">
@@ -125,12 +202,33 @@
         :month-key="selectedMonth"
       />
 
-      <p class="storage-note">
-        <q-icon name="save" size="15px" />
-        <span>
-          {{ t('overview.storageNote') }}
+      <aside class="storage-note" :aria-label="t('overview.storageNoteTitle')">
+        <span class="storage-note__icon" aria-hidden="true">
+          <q-icon name="shield" size="18px" />
         </span>
-      </p>
+        <div class="storage-note__body">
+          <p class="storage-note__title">
+            {{ t('overview.storageNoteTitle') }}
+          </p>
+          <p class="storage-note__text">
+            {{ t('overview.storageNote') }}
+          </p>
+          <div class="storage-note__chips">
+            <span class="storage-note__chip">
+              <q-icon name="file_download" size="13px" aria-hidden="true" />
+              {{ t('overview.storageNoteExport') }}
+            </span>
+            <span class="storage-note__chip">
+              <q-icon name="save" size="13px" aria-hidden="true" />
+              {{ t('overview.storageNoteBackup') }}
+            </span>
+            <span class="storage-note__chip">
+              <q-icon name="schedule" size="13px" aria-hidden="true" />
+              {{ t('overview.storageNoteAutoBackup') }}
+            </span>
+          </div>
+        </div>
+      </aside>
     </div>
 
     <ViewSwitcher />
@@ -161,6 +259,14 @@
 
         <q-fab-action
           class="quick-fab__action"
+          icon="swap_horiz"
+          :label="t('overview.transfer')"
+          label-position="left"
+          @click="handleTransfer"
+        />
+
+        <q-fab-action
+          class="quick-fab__action"
           icon="autorenew"
           :label="t('overview.recurring')"
           label-position="left"
@@ -186,6 +292,7 @@
     </q-page-sticky>
 
     <TransactionDialog @created="selectMonth" @updated="selectMonth" />
+    <TransferDialog @transferred="selectMonth" />
     <RecurringManagerDialog />
     <RecurringDialog />
     <CategoryManagerDialog />
@@ -208,7 +315,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import AccountDialog from '@/components/AccountDialog.vue'
 import AccountSwitcher from '@/components/AccountSwitcher.vue'
 import ActivityPanel from '@/components/ActivityPanel.vue'
@@ -223,6 +330,7 @@ import RecurringDialog from '@/components/RecurringDialog.vue'
 import RecurringManagerDialog from '@/components/RecurringManagerDialog.vue'
 import SpendingBreakdownPanel from '@/components/SpendingBreakdownPanel.vue'
 import TransactionDialog from '@/components/TransactionDialog.vue'
+import TransferDialog from '@/components/TransferDialog.vue'
 import ViewSwitcher from '@/components/ViewSwitcher.vue'
 import { useActiveView } from '@/composables/useActiveView'
 import { useCategoryDialog } from '@/composables/useCategoryDialog'
@@ -233,6 +341,7 @@ import { useRecurringDialog } from '@/composables/useRecurringDialog'
 import { useRecurringTransactions } from '@/composables/useRecurringTransactions'
 import { useSelectedMonth } from '@/composables/useSelectedMonth'
 import { useTransactionDialog } from '@/composables/useTransactionDialog'
+import { useTransferDialog } from '@/composables/useTransferDialog'
 import type { Account, Transaction, TransactionType } from '@/types/transaction'
 import { formatCurrency, formatMonthLabel } from '@/utils/format'
 import { APP_LOGO_SVG } from '@/constants/logo'
@@ -240,14 +349,19 @@ import { APP_LOGO_SVG } from '@/constants/logo'
 const { t } = useI18n()
 
 const {
+  accounts,
   currentAccount,
   currentAccountId,
   balance,
+  totalAllAccountsBalance,
+  getAccountBalance,
   getMonthTotals,
   getTransactionsByMonth,
   removeTransaction,
   removeAccount
 } = useMoneyManager()
+
+const { openTransferDialog } = useTransferDialog()
 
 const { openCategoryManager } = useCategoryDialog()
 
@@ -266,6 +380,54 @@ const { draft, openTransactionDialog, openEditTransaction } =
 const isQuickActionsOpen = ref(false)
 const transactionToDelete = ref<Transaction | null>(null)
 const accountToDelete = ref<Account | null>(null)
+const isPeekingAllAccounts = ref(false)
+let peekTimer: number | null = null
+
+const hasMultipleAccounts = computed(() => accounts.value.length > 1)
+
+const displayedBalance = computed(() =>
+  isPeekingAllAccounts.value && hasMultipleAccounts.value
+    ? totalAllAccountsBalance.value
+    : balance.value
+)
+
+const accountBreakdown = computed(() =>
+  accounts.value.map(account => ({
+    id: account.id,
+    name: account.name,
+    balance: getAccountBalance(account.id)
+  }))
+)
+
+function clearPeekTimer() {
+  if (peekTimer !== null) {
+    window.clearTimeout(peekTimer)
+    peekTimer = null
+  }
+}
+
+function startBalancePeek() {
+  if (!hasMultipleAccounts.value) return
+  clearPeekTimer()
+  peekTimer = window.setTimeout(() => {
+    isPeekingAllAccounts.value = true
+  }, 160)
+}
+
+function showBalancePeekNow() {
+  if (!hasMultipleAccounts.value) return
+  clearPeekTimer()
+  isPeekingAllAccounts.value = true
+}
+
+function endBalancePeek() {
+  clearPeekTimer()
+  isPeekingAllAccounts.value = false
+}
+
+onBeforeUnmount(() => {
+  clearPeekTimer()
+})
 
 const selectedMonthLabel = computed(() => formatMonthLabel(selectedMonth.value))
 
@@ -291,6 +453,11 @@ watch(activeView, () => {
 function handleNewTransaction() {
   isQuickActionsOpen.value = false
   openTransactionDialog()
+}
+
+function handleTransfer() {
+  isQuickActionsOpen.value = false
+  openTransferDialog()
 }
 
 function handleOpenTransaction(type: TransactionType) {

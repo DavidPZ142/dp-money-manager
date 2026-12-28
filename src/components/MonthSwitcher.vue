@@ -27,7 +27,12 @@
           size="15px"
           class="month-switcher__calendar"
         />
-        <span class="month-switcher__value">{{ selectedMonthLabel }}</span>
+        <span class="month-switcher__value month-switcher__value--full">
+          {{ selectedMonthLabel }}
+        </span>
+        <span class="month-switcher__value month-switcher__value--compact">
+          {{ selectedMonthCompactLabel }}
+        </span>
         <q-icon
           name="expand_more"
           size="15px"
@@ -64,7 +69,12 @@
           size="15px"
           class="month-switcher__calendar"
         />
-        <span class="month-switcher__value">{{ selectedMonthLabel }}</span>
+        <span class="month-switcher__value month-switcher__value--full">
+          {{ selectedMonthLabel }}
+        </span>
+        <span class="month-switcher__value month-switcher__value--compact">
+          {{ selectedMonthCompactLabel }}
+        </span>
       </div>
 
       <q-btn
@@ -104,7 +114,7 @@ import { computed } from 'vue'
 import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import { useSelectedMonth } from '@/composables/useSelectedMonth'
-import { formatMonthLabel } from '@/utils/format'
+import { formatCompactMonthLabel, formatMonthLabel } from '@/utils/format'
 
 const { t } = useI18n()
 const { transactionMonths, availableMonths } = useMoneyManager()
@@ -112,6 +122,9 @@ const { currentMonth, selectedMonth, selectMonth, shiftSelectedMonth } =
   useSelectedMonth()
 
 const selectedMonthLabel = computed(() => formatMonthLabel(selectedMonth.value))
+const selectedMonthCompactLabel = computed(() =>
+  formatCompactMonthLabel(selectedMonth.value)
+)
 const canExpandMonthMenu = computed(() => transactionMonths.value.length > 1)
 </script>
 

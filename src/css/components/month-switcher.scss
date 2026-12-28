@@ -13,11 +13,13 @@
   align-items: center;
   gap: 1px;
   min-width: 0;
+  max-width: 100%;
   padding: 2px 4px;
   border: 1px solid var(--mm-border-ink);
   border-radius: 999px;
   background: var(--mm-surface);
   box-shadow: var(--mm-shadow-soft);
+  overflow: hidden;
   transition:
     border-color 180ms ease,
     background-color 180ms ease;
@@ -38,9 +40,11 @@
 
 .month-switcher__label {
   display: inline-flex;
+  flex: 0 1 auto;
   align-items: center;
   gap: 6px;
   min-width: 0;
+  max-width: 100%;
   min-height: 28px;
   padding: 0 8px;
   border-radius: 999px;
@@ -48,6 +52,7 @@
   font-size: 0.84rem;
   font-weight: 650;
   letter-spacing: -0.015em;
+  overflow: hidden;
 }
 
 .month-switcher__label :deep(.q-btn__content) {
@@ -74,6 +79,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.month-switcher__value--compact {
+  display: none;
 }
 
 .month-switcher__reset {
@@ -149,14 +158,22 @@
   }
 }
 
-@media (max-width: 440px) {
+@media (max-width: 480px) {
   .month-switcher__calendar {
     display: none;
   }
 
+  .month-switcher__value--full {
+    display: none;
+  }
+
+  .month-switcher__value--compact {
+    display: inline;
+  }
+
   .month-switcher__label {
-    padding: 0 5px;
-    font-size: 0.8rem;
+    padding: 0 6px;
+    font-size: 0.82rem;
   }
 }
 

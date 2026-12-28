@@ -1,6 +1,6 @@
 import { computed, ref, watch } from 'vue'
 import { useUserProfile } from '@/composables/useUserProfile'
-import { MESSAGES } from '@/i18n'
+import { MESSAGES, interpolate } from '@/i18n'
 import {
   ACCOUNT_NAME_MAX_LENGTH,
   DEFAULT_ACCOUNT_ICON,
@@ -465,6 +465,14 @@ export function useMoneyManager() {
     return roundCurrency(totalIncome.value - totalExpenses.value)
   })
 
+  const totalAllAccountsBalance = computed(() => {
+    return roundCurrency(
+      accounts.value.reduce((sum, account) => {
+        return sum + getAccountBalance(account.id)
+      }, 0)
+    )
+  })
+
   const categoryById = computed(() => {
     const map = new Map<number, Category>()
 
@@ -899,6 +907,83 @@ export function useMoneyManager() {
     return addTransactionToAccount(currentAccountId.value, draft)
   }
 
+  function resolveTransferCategory(type: TransactionType) {
+    const existing = categories.value.find(
+      category => category.type === type && category.icon === 'transfer'
+    )
+    if (existing) return existing
+
+    const { language } = useUserProfile()
+    const name = MESSAGES[language.value].transfer.categoryName
+    return addCategory(name, type, 'transfer')
+  }
+
+  /**
+   * Moves money between two accounts by recording an expense in the source
+   * account and an income in the destination account.
+   */
+  function transferBetweenAccounts(payload: {
+    fromAccountId: number
+    toAccountId: number
+    amount: number
+    title?: string
+    date?: number
+  }) {
+    const fromAccount = getAccountById(payload.fromAccountId)
+    const toAccount = getAccountById(payload.toAccountId)
+    const amount = roundCurrency(payload.amount)
+
+    if (
+      !fromAccount ||
+      !toAccount ||
+      fromAccount.id === toAccount.id ||
+      !Number.isFinite(amount) ||
+      amount <= 0
+    ) {
+      return null
+    }
+
+    const outCategory = resolveTransferCategory('expense')
+    const inCategory = resolveTransferCategory('income')
+    if (!outCategory || !inCategory) return null
+
+    const { language } = useUserProfile()
+    const transferCopy = MESSAGES[language.value].transfer
+    const customTitle = payload.title?.trim() ?? ''
+
+    const outTitle =
+      customTitle ||
+      interpolate(transferCopy.defaultOutTitle, { account: toAccount.name })
+    const inTitle =
+      customTitle ||
+      interpolate(transferCopy.defaultInTitle, { account: fromAccount.name })
+
+    const date =
+      payload.date !== undefined && isValidCalendarEpoch(payload.date)
+        ? normalizeEpochDay(payload.date)
+        : todayEpoch()
+
+    const outAdded = addTransactionToAccount(fromAccount.id, {
+      title: outTitle,
+      amount,
+      type: 'expense',
+      categoryId: outCategory.id,
+      date
+    })
+    if (!outAdded) return null
+
+    const inAdded = addTransactionToAccount(toAccount.id, {
+      title: inTitle,
+      amount,
+      type: 'income',
+      categoryId: inCategory.id,
+      date
+    })
+    if (!inAdded) return null
+
+    return { monthKey: monthKeyFromEpoch(date) }
+  }
+
   function updateTransaction(id: number, draft: TransactionDraft) {
     const list = transactionsByAccount.value[currentAccountId.value]
     if (!list) return false
@@ -1050,6 +1135,7 @@ export function useMoneyManager() {
     totalIncome,
     totalExpenses,
     balance,
+    totalAllAccountsBalance,
     getAccountById,
     getAccountTransactions,
     getAccountBalance,
@@ -1075,6 +1161,7 @@ export function useMoneyManager() {
     getMonthlyTrend,
     addTransaction,
     addTransactionToAccount,
+    transferBetweenAccounts,
     updateTransaction,
     addIncome,
     addExpense,

@@ -82,7 +82,20 @@ Implemented and working:
   rendered in the page heading without a framing border, adapting its palette
   for both light and dark modes via CSS custom properties.
 - Floating action button (plus icon) in the bottom-right corner. It expands into
-  four actions: `New transaction`, `Recurring`, `Categories`, and `Export data`.
+  five actions: `New transaction`, `Transfer`, `Recurring`, `Categories`, and
+  `Export data`.
+- **Transfers between accounts** (`TransferDialog`, backed by
+  `useTransferDialog.ts` and `transferBetweenAccounts()` in
+  `useMoneyManager.ts`): moves money from one account to another by recording a
+  matching `expense` in the source account and `income` in the destination
+  account using a `transfer`-icon category (auto-created per type if missing).
+  Shows live post-transfer balance previews, a one-tap account swap button,
+  optional note, and date picker.
+- **Hold-to-view total balance widget**: on the `balance-card`, when more than
+  one account exists, pressing and holding the balance area (or holding
+  `Space`/`Enter` when focused) temporarily reveals the combined balance across
+  all accounts (`totalAllAccountsBalance`) along with a per-account breakdown
+  strip. Releasing returns to the active account balance.
 - **Recurring transactions** (`RecurringManagerDialog`, `RecurringDialog`,
   `DeleteRecurringDialog`, backed by `useRecurringTransactions.ts` and
   `mm.recurring.v1`): users can define income or expense rules with description,
@@ -181,7 +194,15 @@ Implemented and working:
 - Local persistence for accounts, categories, and per-account transactions in `localStorage` with dedicated versioned keys (accounts v1, categories/transactions v2).
 - Currency, date, and month formatting with `Intl` and the `en-US` locale.
 - Empty state for the list and add/remove transitions in the activity list. The old bottom-right dot pulse was removed when the account switcher replaced it.
-- UI note indicating local data is erased if browser/app storage is cleared.
+- UI note card indicating local data stays on the device (and is erased if
+  browser/app storage is cleared), highlighting the ways to keep a copy: CSV/JSON
+  export, manual JSON backup, and daily auto-backup at 00:00.
+- **Daily auto-backup (`00:00`)** (`useAutoBackup.ts`, persisted in
+  `mm.autoBackup.v1`): optional toggle in `ProfileDialog` (`Data & backup`)
+  that checks on launch, every 30s, and on `visibilitychange` / `focus`. When
+  enabled and the calendar day rolls over past `00:00`, it generates and
+  downloads the full JSON backup once per day (`lastRunDate` prevents duplicate
+  downloads and enabling waits until the next midnight).
 - `ErrorNotFound` page kept for unknown routes.
 - Design tokens centralized in `src/css/app.scss`.
 - Unused Quasar template files have been removed.

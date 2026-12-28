@@ -114,7 +114,19 @@ export function formatMonthLabel(monthKey: string) {
       })
   )
 
-  return capitalizeFirst(formatter.format(new Date(monthKeyToEpoch(monthKey))))
+  return capitalizeFirst(
+    formatter
+      .format(new Date(monthKeyToEpoch(monthKey)))
+      .replace(/\s+de\s+/i, ' ')
+  )
+}
+
+export function formatCompactMonthLabel(monthKey: string) {
+  const epoch = monthKeyToEpoch(monthKey)
+  const shortMonth = formatShortMonthLabel(monthKey)
+  const year = new Date(epoch).getUTCFullYear()
+
+  return `${shortMonth} ${year}`
 }
 
 export function formatShortMonthLabel(monthKey: string) {

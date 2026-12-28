@@ -1,0 +1,132 @@
+// Styles for TransferDialog.vue: move money between two accounts.
+
+.transfer-dialog {
+  width: min(100%, 460px);
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 22px;
+}
+
+.transfer-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.transfer-dialog__title {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.transfer-dialog__body {
+  padding-top: 0;
+}
+
+.transfer-form {
+  display: grid;
+  gap: 12px;
+}
+
+.transfer-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px dashed var(--mm-border-ink);
+  border-radius: 14px;
+  background: var(--mm-surface-subtle);
+  color: var(--mm-muted);
+  font-size: 0.82rem;
+}
+
+.transfer-accounts {
+  position: relative;
+  display: grid;
+  gap: 10px;
+}
+
+.transfer-account-box {
+  display: grid;
+  gap: 4px;
+}
+
+.transfer-account-box__preview {
+  margin: 0 2px;
+  color: var(--mm-muted);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.transfer-account-box__preview.is-negative {
+  color: var(--mm-expense);
+}
+
+.transfer-swap-row {
+  display: flex;
+  justify-content: center;
+  margin: -6px 0;
+  z-index: 1;
+}
+
+.transfer-swap-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 999px;
+  background: var(--mm-surface);
+  color: var(--mm-primary);
+  cursor: pointer;
+  box-shadow: var(--mm-shadow-card);
+  transition:
+    transform 0.16s ease,
+    background-color 0.16s ease;
+}
+
+.transfer-swap-btn:hover {
+  background: var(--mm-primary-soft);
+}
+
+.transfer-swap-btn:active {
+  transform: rotate(180deg) scale(0.95);
+}
+
+.transfer-row {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 10px;
+}
+
+.category-selected {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.category-option__avatar {
+  min-width: 34px;
+  padding-right: 8px;
+}
+
+.submit-btn {
+  height: 46px;
+  border-radius: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.submit-btn :deep(.q-btn__content) {
+  gap: 6px;
+}
+
+@media (max-width: 520px) {
+  .transfer-row {
+    grid-template-columns: 1fr;
+  }
+}

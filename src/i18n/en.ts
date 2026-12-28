@@ -45,12 +45,22 @@ export const en = {
     totalBalance: 'Total balance',
     totalBalanceAria: 'Total balance for {account}',
     allTimeBalanceIn: 'All-time balance in {account}',
+    holdForTotal: 'Hold for all accounts',
+    allAccountsTotal: 'All accounts total',
+    allAccountsCount: '{count} accounts',
+    allAccountsPeekAria:
+      'Hold to view total balance across all accounts: {amount}',
     addIncomeAria: 'Add income transaction. {month}: {amount}',
     addExpenseAria: 'Add expense transaction. {month}: {amount}',
+    storageNoteTitle: 'Your data stays on this device',
     storageNote:
-      'Saved on this device. Clearing browser or app data will erase it.',
+      'Everything is saved locally in this browser or app (clearing its data will erase it). You can keep a copy anytime via Export CSV/JSON in the + menu, a manual JSON backup, or daily auto-backup at 00:00 from Profile.',
+    storageNoteExport: 'CSV / JSON export',
+    storageNoteBackup: 'Manual JSON backup',
+    storageNoteAutoBackup: 'Daily auto-backup (00:00)',
     quickActionsAria: 'Quick actions',
     newTransaction: 'New transaction',
+    transfer: 'Transfer',
     recurring: 'Recurring',
     categories: 'Categories',
     exportData: 'Export data'
@@ -208,6 +218,21 @@ export const en = {
       'Future automatic transactions from this rule will stop. Transactions already created will remain in your history.',
     confirm: 'Delete rule'
   },
+  transfer: {
+    eyebrow: 'Move money',
+    title: 'Transfer between accounts',
+    fromAccount: 'From account',
+    toAccount: 'To account',
+    swapAria: 'Swap source and destination accounts',
+    note: 'Note (optional)',
+    notePlaceholder: 'e.g. Monthly savings',
+    balanceAfter: 'Balance after: {amount}',
+    needTwoAccounts: 'Create at least two accounts to move money between them.',
+    categoryName: 'Transfer',
+    defaultOutTitle: 'Transfer to {account}',
+    defaultInTitle: 'Transfer from {account}',
+    submit: 'Transfer money'
+  },
   categoryDialog: {
     eyebrow: 'Categories',
     titleEdit: 'Edit category',
@@ -310,6 +335,11 @@ export const en = {
     importBackupTitle: 'Import data',
     restoreFromBackupTitle: 'Restore from backup',
     importBackupCopy: 'Load a saved backup file.',
+    autoBackupTitle: 'Auto backup (00:00)',
+    autoBackupCopy:
+      'Downloads a daily JSON backup at 00:00 while the app is open, or on next launch.',
+    autoBackupLastRun: 'Last auto-backup: {date}',
+    autoBackupAria: 'Toggle daily automatic JSON backup at midnight',
     confirmRestoreAria: 'Confirm backup restore',
     confirmRestoreTitle: 'Restore "{name}"?',
     confirmRestoreWarning:

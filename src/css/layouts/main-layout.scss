@@ -143,12 +143,12 @@
   }
 
   .app-header__badge {
-    max-width: 34vw;
+    max-width: 30vw;
     padding: 0 9px;
   }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 400px) {
   .app-header__badge {
     width: 30px;
     padding: 0;

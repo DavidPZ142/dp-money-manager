@@ -47,12 +47,22 @@ export const es: Messages = {
     totalBalance: 'Saldo total',
     totalBalanceAria: 'Saldo total de {account}',
     allTimeBalanceIn: 'Saldo histórico en {account}',
+    holdForTotal: 'Mantén para ver todas',
+    allAccountsTotal: 'Saldo total (todas las cuentas)',
+    allAccountsCount: '{count} cuentas',
+    allAccountsPeekAria:
+      'Mantén presionado para ver el saldo total de todas las cuentas: {amount}',
     addIncomeAria: 'Agregar ingreso. {month}: {amount}',
     addExpenseAria: 'Agregar gasto. {month}: {amount}',
+    storageNoteTitle: 'Tus datos se guardan en este dispositivo',
     storageNote:
-      'Guardado en este dispositivo. Si borras los datos del navegador o la app, se perderán.',
+      'Todo se almacena de forma local en este navegador o app (si borras sus datos se perderán). Puedes obtener una copia cuando quieras mediante Exportar CSV/JSON en el botón +, respaldo manual en JSON o respaldo automático diario a las 00:00 desde tu Perfil.',
+    storageNoteExport: 'Exportar CSV / JSON',
+    storageNoteBackup: 'Respaldo manual JSON',
+    storageNoteAutoBackup: 'Respaldo automático (00:00)',
     quickActionsAria: 'Acciones rápidas',
     newTransaction: 'Nueva transacción',
+    transfer: 'Transferir',
     recurring: 'Frecuentes',
     categories: 'Categorías',
     exportData: 'Exportar datos'
@@ -211,6 +221,22 @@ export const es: Messages = {
       'Se dejarán de crear transacciones automáticas futuras con esta regla. Las transacciones ya creadas seguirán en tu historial.',
     confirm: 'Eliminar regla'
   },
+  transfer: {
+    eyebrow: 'Mover dinero',
+    title: 'Transferencia entre cuentas',
+    fromAccount: 'Cuenta de origen',
+    toAccount: 'Cuenta de destino',
+    swapAria: 'Intercambiar cuenta de origen y destino',
+    note: 'Nota (opcional)',
+    notePlaceholder: 'ej. Ahorro mensual',
+    balanceAfter: 'Saldo después: {amount}',
+    needTwoAccounts:
+      'Crea al menos dos cuentas para poder mover dinero entre ellas.',
+    categoryName: 'Transferencia',
+    defaultOutTitle: 'Transferencia a {account}',
+    defaultInTitle: 'Transferencia desde {account}',
+    submit: 'Transferir dinero'
+  },
   categoryDialog: {
     eyebrow: 'Categorías',
     titleEdit: 'Editar categoría',
@@ -315,6 +341,12 @@ export const es: Messages = {
     importBackupTitle: 'Importar datos',
     restoreFromBackupTitle: 'Restaurar respaldo',
     importBackupCopy: 'Cargar un archivo de respaldo.',
+    autoBackupTitle: 'Respaldo automático (00:00)',
+    autoBackupCopy:
+      'Descarga un respaldo JSON diario a las 00:00 mientras la app esté abierta, o al volver a abrirla.',
+    autoBackupLastRun: 'Último respaldo automático: {date}',
+    autoBackupAria:
+      'Activar o desactivar el respaldo automático diario a medianoche',
     confirmRestoreAria: 'Confirmar restauración del respaldo',
     confirmRestoreTitle: '¿Restaurar "{name}"?',
     confirmRestoreWarning:
