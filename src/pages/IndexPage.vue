@@ -2,120 +2,26 @@
   <q-page class="money-page">
     <div class="page-shell">
       <header id="overview" class="page-heading">
-        <div class="page-heading__text">
-          <p class="eyebrow">{{ t('overview.eyebrow') }}</p>
+        <div class="page-heading__brand">
           <h1 class="page-title">
             <span
               class="page-title__logo"
               aria-hidden="true"
               v-html="APP_LOGO_SVG"
             />
-            <span class="page-title__text">{{ t('overview.title') }}</span>
+            <span class="page-title__text">{{ t('app.title') }}</span>
           </h1>
+          <span class="eyebrow page-heading__eyebrow">{{
+            t('overview.eyebrow')
+          }}</span>
+        </div>
+
+        <div class="page-heading__copy">
+          <p class="page-heading__tagline">{{ t('overview.title') }}</p>
           <p class="page-subtitle">
             {{ t('overview.subtitle') }}
           </p>
         </div>
-
-        <section
-          class="month-switcher"
-          :aria-label="t('overview.monthSelectionAria')"
-        >
-          <div class="month-switcher__control">
-            <q-btn
-              flat
-              round
-              dense
-              icon="chevron_left"
-              class="month-switcher__arrow"
-              :aria-label="t('overview.previousMonthAria')"
-              @click="shiftSelectedMonth(-1)"
-            />
-
-            <q-btn
-              v-if="canExpandMonthMenu"
-              flat
-              no-caps
-              class="month-switcher__label"
-            >
-              <q-icon
-                name="calendar_month"
-                size="16px"
-                class="month-switcher__calendar"
-              />
-              <span class="month-switcher__value">{{
-                selectedMonthLabel
-              }}</span>
-              <q-icon
-                name="expand_more"
-                size="16px"
-                class="month-switcher__chevron"
-              />
-              <q-menu
-                anchor="bottom middle"
-                self="top middle"
-                class="month-menu"
-              >
-                <q-list padding class="month-menu__list">
-                  <q-item
-                    v-for="month in availableMonths"
-                    :key="month"
-                    clickable
-                    v-close-popup
-                    :active="month === selectedMonth"
-                    active-class="month-menu__item--active"
-                    class="month-menu__item"
-                    @click="selectMonth(month)"
-                  >
-                    <q-item-section>
-                      <q-item-label>{{ formatMonthLabel(month) }}</q-item-label>
-                    </q-item-section>
-                    <q-item-section v-if="month === currentMonth" side>
-                      <span class="month-menu__badge">
-                        {{ t('overview.currentMonthBadge') }}
-                      </span>
-                    </q-item-section>
-                  </q-item>
-                </q-list>
-              </q-menu>
-            </q-btn>
-
-            <div
-              v-else
-              class="month-switcher__label month-switcher__label--static"
-            >
-              <q-icon
-                name="calendar_month"
-                size="16px"
-                class="month-switcher__calendar"
-              />
-              <span class="month-switcher__value">{{
-                selectedMonthLabel
-              }}</span>
-            </div>
-
-            <q-btn
-              flat
-              round
-              dense
-              icon="chevron_right"
-              class="month-switcher__arrow"
-              :aria-label="t('overview.nextMonthAria')"
-              @click="shiftSelectedMonth(1)"
-            />
-          </div>
-
-          <q-btn
-            v-if="selectedMonth !== currentMonth"
-            flat
-            no-caps
-            dense
-            icon="today"
-            :label="t('overview.thisMonth')"
-            class="month-switcher__reset"
-            @click="selectMonth(currentMonth)"
-          />
-        </section>
       </header>
 
       <section
@@ -311,9 +217,9 @@ import { useCategoryDialog } from '@/composables/useCategoryDialog'
 import { useExportDialog } from '@/composables/useExportDialog'
 import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
+import { useSelectedMonth } from '@/composables/useSelectedMonth'
 import { useTransactionDialog } from '@/composables/useTransactionDialog'
 import type { Account, Transaction, TransactionType } from '@/types/transaction'
-import { currentMonthKey, shiftMonthKey } from '@/utils/date'
 import { formatCurrency, formatMonthLabel } from '@/utils/format'
 import { APP_LOGO_SVG } from '@/constants/logo'
 
@@ -322,8 +228,6 @@ const { t } = useI18n()
 const {
   currentAccount,
   currentAccountId,
-  transactionMonths,
-  availableMonths,
   balance,
   getMonthTotals,
   getTransactionsByMonth,
@@ -337,11 +241,11 @@ const { openExportDialog } = useExportDialog()
 
 const { activeView } = useActiveView()
 
+const { selectedMonth, selectMonth } = useSelectedMonth()
+
 const { draft, openTransactionDialog, openEditTransaction } =
   useTransactionDialog()
 
-const currentMonth = currentMonthKey()
-const selectedMonth = ref(currentMonth)
 const isQuickActionsOpen = ref(false)
 const transactionToDelete = ref<Transaction | null>(null)
 const accountToDelete = ref<Account | null>(null)
@@ -351,8 +255,6 @@ const selectedMonthLabel = computed(() => formatMonthLabel(selectedMonth.value))
 const accountLabel = computed(
   () => currentAccount.value?.name ?? t('common.thisAccount')
 )
-
-const canExpandMonthMenu = computed(() => transactionMonths.value.length > 1)
 
 const monthTransactions = computed(() => {
   return getTransactionsByMonth(selectedMonth.value)
@@ -368,14 +270,6 @@ watch(currentAccountId, () => {
 watch(activeView, () => {
   isQuickActionsOpen.value = false
 })
-
-function shiftSelectedMonth(delta: number) {
-  selectedMonth.value = shiftMonthKey(selectedMonth.value, delta)
-}
-
-function selectMonth(monthKey: string) {
-  selectedMonth.value = monthKey
-}
 
 function handleNewTransaction() {
   isQuickActionsOpen.value = false

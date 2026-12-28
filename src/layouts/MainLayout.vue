@@ -2,9 +2,9 @@
   <q-layout view="lHh Lpr lFf">
     <q-header class="app-header">
       <q-toolbar class="app-toolbar">
-        <q-toolbar-title class="app-title">{{
-          t('app.title')
-        }}</q-toolbar-title>
+        <div class="app-header__month">
+          <MonthSwitcher />
+        </div>
 
         <div class="app-header__actions">
           <button
@@ -55,6 +55,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import MonthSwitcher from '@/components/MonthSwitcher.vue'
 import ProfileDialog from '@/components/ProfileDialog.vue'
 import { getProfileIcon } from '@/constants/profileIcons'
 import { useI18n } from '@/composables/useI18n'

@@ -56,12 +56,15 @@ changes the all-time balance.
 
 Implemented and working:
 
-- Clean header with the `Money Manager` title, a circular sun/moon theme toggle
-  button (`useTheme.ts`, persisted in `mm.theme.v1`, defaulting to the device
-  `prefers-color-scheme`), and a compact profile badge showing the user's
-  selected SVG profile avatar icon plus the stored profile name. Tapping the
-  badge opens the profile dialog in edit mode. The side drawer was removed;
-  navigation is scroll-based on the single page.
+- Clean header with the compact month selector pill (`MonthSwitcher`,
+  previous/next arrows, expandable month menu when more than one month has
+  transactions, and a `This month` reset chip when another month is selected) on
+  the left, plus a circular sun/moon theme toggle button (`useTheme.ts`,
+  persisted in `mm.theme.v1`, defaulting to the device `prefers-color-scheme`)
+  and a compact profile badge showing the user's selected SVG profile avatar
+  icon plus the stored profile name on the right. Tapping the badge opens the
+  profile dialog in edit mode. The side drawer was removed; navigation is
+  scroll-based on the single page.
 - Full light/dark mode support powered by Quasar's `Dark.set()` (`.body--dark`)
   and semantic CSS custom properties in `src/css/app.scss`, covering all
   panels, dialogs, menus, calendars, floating controls, buttons, inputs,
@@ -90,7 +93,15 @@ Implemented and working:
 - Multiple accounts: the account chip opens a menu listing every account with its icon, name, and all-time balance. From the menu the user can switch account, create a new account (name + icon from the in-app catalog), edit any account's name/icon, and delete non-default accounts. The default account (`Main account`, icon `wallet`, id 1) always exists and cannot be deleted, but it can be renamed and re-iconized.
 - Deleting an account opens a confirmation dialog with the account preview, its transaction count and all-time balance, a warning that all its transactions will be permanently deleted, and `Cancel` / `Delete account` actions. Nothing is removed until `Delete account` is pressed. Deleting the active account falls back to the default account.
 - Creating an account creates its empty transaction list in storage immediately, selects it, and shows the empty state until transactions are added.
-- Month selector (previous/next arrows and a month pill) on the right side of the page header, level with the "Overview" eyebrow. It defaults to the current device month; the month menu is only expandable when more than one month has transactions, otherwise the pill is static. A styled "This month" chip appears when another month is selected.
+- Month selector (`MonthSwitcher.vue`, backed by `useSelectedMonth.ts`) in the
+  top app bar on the left side. It defaults to the current device month; the
+  month menu is only expandable when more than one month has transactions,
+  otherwise the pill is static. A styled "This month" chip appears when another
+  month is selected (icon-only with tooltip on narrow screens).
+- Page heading below the header divider displays the inline logo +
+  `Money Manager` title (`<h1>`) with the `Overview` eyebrow on the right,
+  followed by a full-width complementary copy block (`overview.title` and
+  `overview.subtitle` spanning the entire container width).
 - Compact **Income** and **Expenses** cards that show totals for the selected month of the active account with semantic colors. Clicking either card opens the transaction dialog preselected to that type.
 - Modern date picker (Quasar QDate in a popup) compatible with browser, Android, and iOS/Capacitor.
 - Category selector filtered by transaction type (Income/Expense categories are separate), with inline `New category` and `Manage` actions right below it so users can create or edit categories without leaving the transaction draft.
@@ -188,6 +199,7 @@ src/
   components/DeleteCategoryDialog.vue
   components/DeleteTransactionDialog.vue
   components/ExportDialog.vue
+  components/MonthSwitcher.vue
   components/MonthlyTrendPanel.vue
   components/ProfileDialog.vue
   components/SpendingBreakdownPanel.vue
@@ -199,6 +211,7 @@ src/
   composables/useExportDialog.ts
   composables/useI18n.ts
   composables/useMoneyManager.ts
+  composables/useSelectedMonth.ts
   composables/useTheme.ts
   composables/useTransactionDialog.ts
   composables/useUserProfile.ts
@@ -222,6 +235,7 @@ src/
   css/components/delete-category-dialog.scss
   css/components/delete-transaction-dialog.scss
   css/components/export-dialog.scss
+  css/components/month-switcher.scss
   css/components/monthly-trend.scss
   css/components/profile-dialog.scss
   css/components/spending-breakdown.scss

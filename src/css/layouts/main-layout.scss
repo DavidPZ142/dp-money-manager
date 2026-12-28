@@ -12,18 +12,24 @@
 }
 
 .app-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   min-height: 64px;
   padding: 0 18px;
 }
 
-.app-title {
-  font-size: 1.06rem;
-  font-weight: 650;
-  letter-spacing: -0.02em;
+.app-header__month {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
 }
 
 .app-header__actions {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 8px;
 }
@@ -128,6 +134,30 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .app-toolbar {
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .app-header__badge {
+    max-width: 34vw;
+    padding: 0 9px;
+  }
+}
+
+@media (max-width: 380px) {
+  .app-header__badge {
+    width: 30px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .app-header__name {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

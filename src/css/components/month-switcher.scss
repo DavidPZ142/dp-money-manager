@@ -1,0 +1,168 @@
+// Styles for MonthSwitcher.vue (header month selector).
+
+.month-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.month-switcher__control {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 2px 4px;
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 999px;
+  background: var(--mm-surface);
+  box-shadow: var(--mm-shadow-soft);
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.month-switcher__arrow {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  color: var(--mm-muted);
+}
+
+.month-switcher__arrow:hover {
+  color: var(--mm-ink);
+  background: var(--mm-surface-muted);
+}
+
+.month-switcher__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  color: var(--mm-ink);
+  font-size: 0.84rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.month-switcher__label :deep(.q-btn__content) {
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.month-switcher__calendar {
+  flex: 0 0 auto;
+  color: var(--mm-primary);
+}
+
+.month-switcher__label--static {
+  cursor: default;
+}
+
+.month-switcher__chevron {
+  flex: 0 0 auto;
+  color: var(--mm-muted);
+}
+
+.month-switcher__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.month-switcher__reset {
+  flex: 0 0 auto;
+  min-height: 30px;
+  padding: 0 11px 0 8px;
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 999px;
+  color: var(--mm-primary);
+  background: var(--mm-primary-soft);
+  font-size: 0.72rem;
+  font-weight: 650;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    transform 160ms ease;
+}
+
+.month-switcher__reset :deep(.q-btn__content) {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.month-switcher__reset:hover {
+  border-color: var(--mm-primary-border);
+  background: var(--mm-primary-soft-strong);
+}
+
+.month-switcher__reset:active {
+  transform: scale(0.96);
+}
+
+.month-menu {
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 16px;
+  box-shadow: var(--mm-shadow-menu);
+}
+
+.month-menu__list {
+  min-width: 210px;
+}
+
+.month-menu__item {
+  border-radius: 10px;
+  font-size: 0.86rem;
+}
+
+.month-menu__item--active {
+  color: var(--mm-primary);
+  font-weight: 600;
+}
+
+.month-menu__badge {
+  padding: 2px 8px;
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 999px;
+  background: var(--mm-income-soft);
+  color: var(--mm-primary);
+  font-size: 0.62rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 640px) {
+  .month-switcher__reset {
+    width: 30px;
+    padding: 0;
+  }
+
+  .month-switcher__reset-label {
+    display: none;
+  }
+}
+
+@media (max-width: 440px) {
+  .month-switcher__calendar {
+    display: none;
+  }
+
+  .month-switcher__label {
+    padding: 0 5px;
+    font-size: 0.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .month-switcher__control,
+  .month-switcher__reset {
+    transition: none;
+  }
+}
