@@ -1,0 +1,13 @@
+package org.dp.moneymanager.app;
+
+import android.os.Bundle;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(ExportPlugin.class);
+        super.onCreate(savedInstanceState);
+    }
+}
