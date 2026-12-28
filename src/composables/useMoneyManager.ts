@@ -852,17 +852,9 @@ export function useMoneyManager() {
     return true
   }
 
-  function currentTransactions() {
-    const accountId = currentAccountId.value
-    const existing = transactionsByAccount.value[accountId]
-    if (existing) return existing
+  function addTransactionToAccount(accountId: number, draft: TransactionDraft) {
+    if (!accounts.value.some(account => account.id === accountId)) return false
 
-    const list: Transaction[] = []
-    transactionsByAccount.value[accountId] = list
-    return list
-  }
-
-  function addTransaction(draft: TransactionDraft) {
     const title = draft.title.trim()
     const amount = roundCurrency(draft.amount)
 
@@ -893,10 +885,18 @@ export function useMoneyManager() {
       date
     }
 
-    const list = currentTransactions()
-    list.splice(findInsertIndex(list, transaction), 0, transaction)
+    const existing = transactionsByAccount.value[accountId]
+    if (existing) {
+      existing.splice(findInsertIndex(existing, transaction), 0, transaction)
+    } else {
+      transactionsByAccount.value[accountId] = [transaction]
+    }
 
     return true
+  }
+
+  function addTransaction(draft: TransactionDraft) {
+    return addTransactionToAccount(currentAccountId.value, draft)
   }
 
   function updateTransaction(id: number, draft: TransactionDraft) {
@@ -1074,6 +1074,7 @@ export function useMoneyManager() {
     getDailySpending,
     getMonthlyTrend,
     addTransaction,
+    addTransactionToAccount,
     updateTransaction,
     addIncome,
     addExpense,

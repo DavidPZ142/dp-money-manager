@@ -58,7 +58,12 @@ export function createBackupPayload(
       accounts: data.accounts.map(account => ({ ...account })),
       currentAccountId: data.currentAccountId,
       categories: data.categories.map(category => ({ ...category })),
-      transactionsByAccount
+      transactionsByAccount,
+      recurringTransactions: (data.recurringTransactions ?? []).map(item => ({
+        ...item,
+        weekdays: [...(item.weekdays ?? [])],
+        monthDays: [...(item.monthDays ?? [])]
+      }))
     }
   }
 }
@@ -184,7 +189,10 @@ export function parseBackupJson(rawText: string): BackupParseResult {
     currentAccountId: Number(data.currentAccountId),
     categories: data.categories as MoneyManagerBackupData['categories'],
     transactionsByAccount:
-      data.transactionsByAccount as MoneyManagerBackupData['transactionsByAccount']
+      data.transactionsByAccount as MoneyManagerBackupData['transactionsByAccount'],
+    recurringTransactions: Array.isArray(data.recurringTransactions)
+      ? (data.recurringTransactions as MoneyManagerBackupData['recurringTransactions'])
+      : []
   }
 
   const backup: MoneyManagerBackup = {

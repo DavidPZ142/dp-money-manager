@@ -1,0 +1,237 @@
+// Styles for RecurringDialog.vue: create and edit recurring transaction schedules.
+
+.recurring-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 480px);
+  max-height: min(90vh, 760px);
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 22px;
+}
+
+.recurring-dialog__head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.recurring-dialog__title {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.recurring-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.recurring-form {
+  display: grid;
+  gap: 12px;
+}
+
+.recurring-form__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.recurring-section {
+  display: grid;
+  gap: 8px;
+}
+
+.recurring-section__label {
+  margin: 0;
+  color: var(--mm-muted);
+  font-size: 0.74rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.recurring-section__hint {
+  margin: 0;
+  color: var(--mm-muted);
+  font-size: 0.72rem;
+}
+
+.frequency-switch {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 14px;
+  background: var(--mm-surface-subtle);
+}
+
+.frequency-switch__option {
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--mm-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.frequency-switch__option.is-active {
+  background: var(--mm-surface);
+  color: var(--mm-ink);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.weekday-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.weekday-pill {
+  padding: 8px 2px;
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 10px;
+  background: var(--mm-surface-subtle);
+  color: var(--mm-muted);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.weekday-pill.is-selected {
+  border-color: var(--q-primary);
+  background: var(--q-primary);
+  color: #fff;
+}
+
+.monthday-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.monthday-pill {
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 10px;
+  background: var(--mm-surface-subtle);
+  color: var(--mm-muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.monthday-pill.is-selected {
+  border-color: var(--q-primary);
+  background: var(--q-primary);
+  color: #fff;
+}
+
+.recurring-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--mm-border);
+  border-radius: 14px;
+  background: var(--mm-surface-subtle);
+}
+
+.recurring-preview__icon {
+  color: var(--q-primary);
+}
+
+.recurring-preview__label {
+  margin: 0;
+  color: var(--mm-muted);
+  font-size: 0.68rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.recurring-preview__text {
+  margin: 2px 0 0;
+  color: var(--mm-ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.recurring-preview__next {
+  margin: 2px 0 0;
+  color: var(--mm-muted);
+  font-size: 0.72rem;
+}
+
+.recurring-active-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border: 1px solid var(--mm-border);
+  border-radius: 12px;
+  background: var(--mm-surface);
+}
+
+.recurring-active-row__label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--mm-ink);
+}
+
+.category-selected {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.category-option__avatar {
+  min-width: 34px;
+  padding-right: 8px;
+}
+
+.submit-btn {
+  height: 46px;
+  border-radius: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.submit-btn :deep(.q-btn__content) {
+  gap: 6px;
+}
+
+@media (max-width: 480px) {
+  .recurring-form__row {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,5 +1,6 @@
 import type { DashboardView } from '@/types/charts'
 import type { UserProfile } from '@/types/profile'
+import type { RecurringTransaction } from '@/types/recurring'
 import type { Account, Category, Transaction } from '@/types/transaction'
 
 export const BACKUP_FORMAT_ID = 'money-manager-backup' as const
@@ -12,6 +13,7 @@ export interface MoneyManagerBackupData {
   currentAccountId: number
   categories: Category[]
   transactionsByAccount: Record<string, Transaction[]>
+  recurringTransactions?: RecurringTransaction[]
 }
 
 export interface MoneyManagerBackup {

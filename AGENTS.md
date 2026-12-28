@@ -82,7 +82,18 @@ Implemented and working:
   rendered in the page heading without a framing border, adapting its palette
   for both light and dark modes via CSS custom properties.
 - Floating action button (plus icon) in the bottom-right corner. It expands into
-  three actions: `New transaction`, `Categories`, and `Export data`.
+  four actions: `New transaction`, `Recurring`, `Categories`, and `Export data`.
+- **Recurring transactions** (`RecurringManagerDialog`, `RecurringDialog`,
+  `DeleteRecurringDialog`, backed by `useRecurringTransactions.ts` and
+  `mm.recurring.v1`): users can define income or expense rules with description,
+  amount, account, category, frequency (`daily`, `weekly` with multi-select
+  weekdays, or `monthly` with multi-select days 1–31 clamped to the last day of
+  shorter months), local 24h time (`QTime`), and active/paused toggle. A
+  scheduler started in `src/App.vue` executes due occurrences automatically
+  (on launch, every 30s, and on `visibilitychange` / `focus`), inserting
+  transactions into each rule's assigned account with duplicate protection
+  (`startAt` / `lastTriggeredAt`) and catch-up safety caps. Recurring rules are
+  also included in JSON backups (optional `recurringTransactions` field in v1).
 - Quick form to add or edit income or expenses, inside a `New transaction` /
   `Edit transaction` modal opened from the floating action menu, by tapping the
   Income/Expenses summary cards (preselected to that type), or via the edit

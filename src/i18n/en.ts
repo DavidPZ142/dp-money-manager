@@ -51,6 +51,7 @@ export const en = {
       'Saved on this device. Clearing browser or app data will erase it.',
     quickActionsAria: 'Quick actions',
     newTransaction: 'New transaction',
+    recurring: 'Recurring',
     categories: 'Categories',
     exportData: 'Export data'
   },
@@ -159,6 +160,53 @@ export const en = {
     warning:
       'This action cannot be undone. The transaction will be removed from your activity and your balance will update.',
     confirm: 'Delete transaction'
+  },
+  recurring: {
+    eyebrow: 'Scheduled',
+    title: 'Recurring transactions',
+    subtitle: 'Created automatically on schedule',
+    newRecurring: 'New recurring',
+    editTitle: 'Edit recurring',
+    createTitle: 'New recurring transaction',
+    eyebrowEdit: 'Edit schedule',
+    eyebrowNew: 'Auto entry',
+    emptyTitle: 'No recurring transactions yet',
+    emptyText:
+      'Set up income or expenses that repeat daily, weekly, or on specific days of the month.',
+    active: 'Active',
+    paused: 'Paused',
+    pauseAria: 'Pause {title}',
+    resumeAria: 'Resume {title}',
+    editAria: 'Edit {title}',
+    deleteAria: 'Delete {title}',
+    frequency: 'Frequency',
+    frequencyAria: 'Repeat frequency',
+    daily: 'Daily',
+    weekly: 'Weekly',
+    monthly: 'Monthly',
+    weekdays: 'Days of week',
+    weekdaysAria: 'Days of week to repeat',
+    monthDays: 'Days of month',
+    monthDaysAria: 'Days of month to repeat',
+    monthDaysHint: 'Shorter months use the last available day.',
+    time: 'Time',
+    timeHint: 'Local device time (24h)',
+    previewLabel: 'Schedule preview',
+    nextRun: 'Next: {date}',
+    summaryDaily: 'Daily at {time}',
+    summaryWeekly: 'Weekly on {days} at {time}',
+    summaryMonthly: 'Monthly on day {days} at {time}',
+    autoCreatedNotice: '{count} recurring {unit} added automatically.',
+    saveRecurring: 'Save recurring',
+    createRecurring: 'Create recurring'
+  },
+  deleteRecurring: {
+    eyebrow: 'Confirm deletion',
+    title: 'Delete this recurring rule?',
+    cancelAria: 'Cancel deletion',
+    warning:
+      'Future automatic transactions from this rule will stop. Transactions already created will remain in your history.',
+    confirm: 'Delete rule'
   },
   categoryDialog: {
     eyebrow: 'Categories',

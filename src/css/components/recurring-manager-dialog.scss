@@ -1,0 +1,197 @@
+// Styles for RecurringManagerDialog.vue: browse, pause/resume, edit, and delete recurring rules.
+
+.recurring-manager {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 480px);
+  max-height: min(88vh, 700px);
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 22px;
+}
+
+.recurring-manager__head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+}
+
+.recurring-manager__title {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.recurring-manager__subtitle {
+  margin: 2px 0 0;
+  color: var(--mm-muted);
+  font-size: 0.76rem;
+}
+
+.recurring-manager__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-top: 4px;
+  padding-bottom: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.recurring-manager__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recurring-manager__item {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--mm-border);
+  border-radius: 16px;
+  background: var(--mm-surface);
+  transition:
+    opacity 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.recurring-manager__item.is-paused {
+  opacity: 0.68;
+}
+
+.recurring-manager__top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.recurring-manager__meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.recurring-manager__name {
+  margin: 0;
+  color: var(--mm-ink);
+  font-size: 0.92rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recurring-manager__account {
+  margin: 2px 0 0;
+  color: var(--mm-muted);
+  font-size: 0.74rem;
+}
+
+.recurring-manager__amount {
+  flex: 0 0 auto;
+  font-size: 0.92rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.recurring-manager__amount.is-income {
+  color: var(--mm-income);
+}
+
+.recurring-manager__amount.is-expense {
+  color: var(--mm-expense);
+}
+
+.recurring-manager__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--mm-border);
+}
+
+.recurring-manager__schedule {
+  min-width: 0;
+}
+
+.recurring-manager__schedule-text {
+  margin: 0;
+  color: var(--mm-ink);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.recurring-manager__next {
+  margin: 2px 0 0;
+  color: var(--mm-muted);
+  font-size: 0.72rem;
+}
+
+.recurring-manager__status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--mm-surface-muted);
+  color: var(--mm-muted);
+  font-size: 0.68rem;
+  font-weight: 650;
+}
+
+.recurring-manager__row-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+}
+
+.recurring-manager__action {
+  color: var(--mm-muted);
+}
+
+.recurring-manager__action:hover {
+  color: var(--mm-ink);
+}
+
+.recurring-manager__action--delete:hover {
+  color: var(--mm-expense);
+}
+
+.recurring-manager__empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 10px 0 4px;
+  padding: 32px 16px;
+  border: 1px dashed var(--mm-border-ink);
+  border-radius: 18px;
+  text-align: center;
+}
+
+.recurring-manager__empty .q-icon {
+  color: var(--mm-icon-muted);
+}
+
+.recurring-manager__empty-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.recurring-manager__empty-text {
+  margin: 0;
+  max-width: 300px;
+  color: var(--mm-muted);
+  font-size: 0.78rem;
+}
+
+.recurring-manager__actions {
+  flex: 0 0 auto;
+  padding: 10px 16px 16px;
+  border-top: 1px solid var(--mm-border);
+}

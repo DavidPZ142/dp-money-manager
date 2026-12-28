@@ -53,6 +53,7 @@ export const es: Messages = {
       'Guardado en este dispositivo. Si borras los datos del navegador o la app, se perderán.',
     quickActionsAria: 'Acciones rápidas',
     newTransaction: 'Nueva transacción',
+    recurring: 'Frecuentes',
     categories: 'Categorías',
     exportData: 'Exportar datos'
   },
@@ -161,6 +162,54 @@ export const es: Messages = {
     warning:
       'Esta acción no se puede deshacer. La transacción se eliminará de tu actividad y tu saldo se actualizará.',
     confirm: 'Eliminar transacción'
+  },
+  recurring: {
+    eyebrow: 'Programadas',
+    title: 'Transacciones frecuentes',
+    subtitle: 'Se crean automáticamente según su horario',
+    newRecurring: 'Nueva frecuente',
+    editTitle: 'Editar frecuente',
+    createTitle: 'Nueva transacción frecuente',
+    eyebrowEdit: 'Editar programación',
+    eyebrowNew: 'Registro automático',
+    emptyTitle: 'Aún no hay transacciones frecuentes',
+    emptyText:
+      'Configura ingresos o gastos que se repitan a diario, semanalmente o en días específicos del mes.',
+    active: 'Activa',
+    paused: 'Pausada',
+    pauseAria: 'Pausar {title}',
+    resumeAria: 'Reanudar {title}',
+    editAria: 'Editar {title}',
+    deleteAria: 'Eliminar {title}',
+    frequency: 'Frecuencia',
+    frequencyAria: 'Frecuencia de repetición',
+    daily: 'Diario',
+    weekly: 'Semanal',
+    monthly: 'Mensual',
+    weekdays: 'Días de la semana',
+    weekdaysAria: 'Días de la semana en que se repite',
+    monthDays: 'Días del mes',
+    monthDaysAria: 'Días del mes en que se repite',
+    monthDaysHint: 'En meses cortos se usa el último día disponible.',
+    time: 'Hora',
+    timeHint: 'Hora local del dispositivo (24h)',
+    previewLabel: 'Vista previa del horario',
+    nextRun: 'Próxima: {date}',
+    summaryDaily: 'Diario a las {time}',
+    summaryWeekly: 'Semanal los {days} a las {time}',
+    summaryMonthly: 'Mensual el día {days} a las {time}',
+    autoCreatedNotice:
+      '{count} {unit} frecuente(s) agregada(s) automáticamente.',
+    saveRecurring: 'Guardar frecuente',
+    createRecurring: 'Crear frecuente'
+  },
+  deleteRecurring: {
+    eyebrow: 'Confirmar eliminación',
+    title: '¿Eliminar esta regla frecuente?',
+    cancelAria: 'Cancelar eliminación',
+    warning:
+      'Se dejarán de crear transacciones automáticas futuras con esta regla. Las transacciones ya creadas seguirán en tu historial.',
+    confirm: 'Eliminar regla'
   },
   categoryDialog: {
     eyebrow: 'Categorías',

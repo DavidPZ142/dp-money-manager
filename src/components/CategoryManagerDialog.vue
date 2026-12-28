@@ -141,6 +141,7 @@ import { getCategoryIcon } from '@/constants/categoryIcons'
 import { useCategoryDialog } from '@/composables/useCategoryDialog'
 import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
+import { useRecurringTransactions } from '@/composables/useRecurringTransactions'
 import { useTransactionDialog } from '@/composables/useTransactionDialog'
 import type { Category, TransactionType } from '@/types/transaction'
 
@@ -160,6 +161,7 @@ const {
   removeCategory
 } = useMoneyManager()
 const { draft } = useTransactionDialog()
+const { reassignRecurringCategory } = useRecurringTransactions()
 
 const categoryToDelete = ref<Category | null>(null)
 
@@ -197,9 +199,13 @@ function confirmDelete(replacementCategoryId?: number) {
   const removed = removeCategory(target.id, replacementCategoryId)
   if (!removed) return
 
+  const fallback =
+    replacementCategoryId ?? getCategoriesByType(target.type)[0]?.id ?? null
+  if (fallback !== null) {
+    reassignRecurringCategory(target.id, fallback)
+  }
+
   if (draft.categoryId === target.id) {
-    const fallback =
-      replacementCategoryId ?? getCategoriesByType(target.type)[0]?.id ?? null
     draft.categoryId = fallback
   }
 

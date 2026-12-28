@@ -314,6 +314,7 @@ import {
 import { useActiveView } from '@/composables/useActiveView'
 import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
+import { useRecurringTransactions } from '@/composables/useRecurringTransactions'
 import {
   PROFILE_NAME_MAX_LENGTH,
   useUserProfile
@@ -363,6 +364,8 @@ const {
 } = useMoneyManager()
 
 const { activeView, setActiveView } = useActiveView()
+const { recurringTransactions, replaceAllRecurring } =
+  useRecurringTransactions()
 
 const nameInput = ref<QInput | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -482,7 +485,8 @@ async function handleExportBackup() {
       accounts: accounts.value,
       currentAccountId: currentAccountId.value,
       categories: categories.value,
-      transactionsByAccount: serializedTransactions
+      transactionsByAccount: serializedTransactions,
+      recurringTransactions: recurringTransactions.value
     })
 
     const filename = buildBackupFilename()
@@ -562,6 +566,7 @@ function confirmPendingImport() {
     transactionsByAccount: data.transactionsByAccount
   })
   setActiveView(data.activeView)
+  replaceAllRecurring(data.recurringTransactions ?? [])
   replaceProfile(data.profile)
 
   nameDraft.value = profile.value.name

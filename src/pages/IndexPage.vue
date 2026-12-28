@@ -161,6 +161,14 @@
 
         <q-fab-action
           class="quick-fab__action"
+          icon="autorenew"
+          :label="t('overview.recurring')"
+          label-position="left"
+          @click="handleManageRecurring"
+        />
+
+        <q-fab-action
+          class="quick-fab__action"
           icon="category"
           :label="t('overview.categories')"
           label-position="left"
@@ -178,6 +186,8 @@
     </q-page-sticky>
 
     <TransactionDialog @created="selectMonth" @updated="selectMonth" />
+    <RecurringManagerDialog />
+    <RecurringDialog />
     <CategoryManagerDialog />
     <CategoryDialog />
     <AccountDialog />
@@ -209,6 +219,8 @@ import DeleteAccountDialog from '@/components/DeleteAccountDialog.vue'
 import DeleteTransactionDialog from '@/components/DeleteTransactionDialog.vue'
 import ExportDialog from '@/components/ExportDialog.vue'
 import MonthlyTrendPanel from '@/components/MonthlyTrendPanel.vue'
+import RecurringDialog from '@/components/RecurringDialog.vue'
+import RecurringManagerDialog from '@/components/RecurringManagerDialog.vue'
 import SpendingBreakdownPanel from '@/components/SpendingBreakdownPanel.vue'
 import TransactionDialog from '@/components/TransactionDialog.vue'
 import ViewSwitcher from '@/components/ViewSwitcher.vue'
@@ -217,6 +229,8 @@ import { useCategoryDialog } from '@/composables/useCategoryDialog'
 import { useExportDialog } from '@/composables/useExportDialog'
 import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
+import { useRecurringDialog } from '@/composables/useRecurringDialog'
+import { useRecurringTransactions } from '@/composables/useRecurringTransactions'
 import { useSelectedMonth } from '@/composables/useSelectedMonth'
 import { useTransactionDialog } from '@/composables/useTransactionDialog'
 import type { Account, Transaction, TransactionType } from '@/types/transaction'
@@ -236,6 +250,9 @@ const {
 } = useMoneyManager()
 
 const { openCategoryManager } = useCategoryDialog()
+
+const { openRecurringManager } = useRecurringDialog()
+const { removeRecurringByAccount } = useRecurringTransactions()
 
 const { openExportDialog } = useExportDialog()
 
@@ -281,6 +298,11 @@ function handleOpenTransaction(type: TransactionType) {
   openTransactionDialog(type)
 }
 
+function handleManageRecurring() {
+  isQuickActionsOpen.value = false
+  openRecurringManager()
+}
+
 function handleManageCategories() {
   isQuickActionsOpen.value = false
   openCategoryManager(draft.type)
@@ -314,7 +336,11 @@ function requestAccountDelete(account: Account) {
 function confirmAccountDelete() {
   if (!accountToDelete.value) return
 
-  removeAccount(accountToDelete.value.id)
+  const deletedId = accountToDelete.value.id
+  const removed = removeAccount(deletedId)
+  if (removed) {
+    removeRecurringByAccount(deletedId)
+  }
   accountToDelete.value = null
 }
 </script>
