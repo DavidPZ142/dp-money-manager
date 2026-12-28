@@ -97,6 +97,15 @@ export function useUserProfile() {
     profile.value = { ...profile.value, showCents: Boolean(value) }
   }
 
+  function replaceProfile(next: Partial<UserProfile>) {
+    const normalizedName = normalizeName(next.name)
+    profile.value = {
+      name: normalizedName || profile.value.name,
+      icon: isValidProfileIcon(next.icon) ? next.icon : DEFAULT_PROFILE_ICON,
+      showCents: next.showCents === true
+    }
+  }
+
   function openProfileDialog() {
     profileDialogMode.value = hasProfile.value ? 'edit' : 'onboarding'
     isProfileDialogOpen.value = true
@@ -120,6 +129,7 @@ export function useUserProfile() {
     setProfileName,
     setProfileIcon,
     setShowCents,
+    replaceProfile,
     openProfileDialog,
     closeProfileDialog
   }

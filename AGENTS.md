@@ -1,10 +1,10 @@
 # Money Manager - Project guide for agents
 
-> Last updated: 2026-12-21
+> Last updated: 2026-12-28
 > Status: functional local-first base, verified, with browser/device persistence,
-> multiple accounts, transaction export (CSV/JSON), and four dashboard views
-> (activity list, category spending donut, daily spending curve, six-month
-> trend chart).
+> multiple accounts, full JSON backup/restore from Profile, transaction export
+> (CSV/JSON), and four dashboard views (activity list, category spending donut,
+> daily spending curve, six-month trend chart).
 > Maintenance: whenever code, configuration, UI, behavior, or scope changes,
 > update this document in the same change.
 
@@ -216,13 +216,17 @@ src/
   pages/IndexPage.vue
   router/index.js
   router/routes.js
+  types/backup.ts
   types/charts.ts
   types/export.ts
   types/profile.ts
   types/transaction.ts
+  utils/backup.ts
   utils/date.ts
   utils/export.ts
   utils/format.ts
+mocks/
+  money-manager-backup.mock.json
 ```
 
 The old `EssentialLink.vue`, `SecondPage.vue`, `useTasks.ts`, `types/task.ts`,
@@ -437,10 +441,27 @@ and the default vertical logo no longer exist.
 - `ProfileDialog.vue` owns the onboarding/edit profile modal. In onboarding it
   is persistent (no ESC, backdrop, or close button; no Cancel), the submit
   action is disabled while the input is empty, and saving stores the name and
-  closes it. In edit mode it preloads the current name and `showCents` setting,
-  shows a horizontal divider with a `Settings` section and a `Show cents` toggle
-  switch (controlling decimal display in the UI and exports, without altering
-  stored decimals), and offers close/cancel and `Save changes`.
+  closes it. In onboarding it also provides a compact `Restore from backup`
+  action so a fresh device can load a saved backup immediately. In edit mode it
+  preloads the current name, avatar icon, and `showCents` setting, shows a
+  horizontal divider with a `Settings` section and a `Show cents` toggle switch
+  (controlling decimal display in the UI and exports, without altering stored
+  decimals), a `Data & backup` section with `Export data` (auto-downloads
+  `money_manager_backup_YYYY-MM-DD.json` via `downloadExport`) and `Import data`
+  (file picker + inline confirmation summary before overwriting local data),
+  and offers close/cancel and `Save changes`.
+- `src/types/backup.ts` and `src/utils/backup.ts` define the versioned full-app
+  backup format (`format: 'money-manager-backup'`, `version: 1`, `exportedAt`,
+  and `data` containing `profile`, `activeView`, `accounts`,
+  `currentAccountId`, `categories`, and `transactionsByAccount`), filename
+  builder (`buildBackupFilename`), serializer (`createBackupPayload`,
+  `serializeBackup`), and validator (`parseBackupJson`).
+- `useMoneyManager.replaceAllData(...)` atomically replaces accounts, active
+  account, categories, and per-account transactions from a backup, normalizes
+  all records, recomputes ID counters, persists every key, and removes orphan
+  `mm.transactions.v2.account.*` keys. `useUserProfile.replaceProfile(...)`
+  applies the imported profile settings without locking the user out if a
+  backup profile name is empty.
 
 ### Dates and time zones
 
@@ -475,6 +496,16 @@ and the default vertical logo no longer exist.
     default to `false`.
   - `mm.view.v1`: selected dashboard view (`activity` | `categories` |
     `daily` | `trend`). Defaults to `activity` when missing or invalid.
+- **Mandatory backup & mock sync rule**: Whenever a new persisted storage key
+  (`localStorage`, `sessionStorage`, or any other device/browser memory access)
+  or persisted state field is added, changed, or removed:
+  1. Register it in the full-app backup schema (`src/types/backup.ts` and
+     `src/utils/backup.ts`).
+  2. Wire it into both export and import inside `src/components/ProfileDialog.vue`
+     (and its owning composable's load/replace logic).
+  3. Update `mocks/money-manager-backup.mock.json` in the same change so the
+     import test mock always stays up to date with the latest schema.
+  4. Update this Persistence key list in `AGENTS.md`.
 - On startup, stored JSON is loaded and validated.
 - Accounts are normalized: positive unique ids, trimmed/collapsed names, icon
   IDs validated against the catalog (`wallet` fallback), case-insensitive unique
@@ -713,6 +744,11 @@ Changes that require explicit user confirmation:
 - Do not use emojis in the UI or documentation unless explicitly requested.
 - Do not write comments or documentation in Spanish; the project is English-only.
 - Do not leave `AGENTS.md` stale after a change.
+- Do not add or change any `localStorage` / persistent memory key or persisted
+  field without updating the full backup schema (`src/types/backup.ts`,
+  `src/utils/backup.ts`, `ProfileDialog.vue` export/import),
+  `mocks/money-manager-backup.mock.json`, and the Persistence section of
+  `AGENTS.md` in the same change.
 - Do not break `lint`, `typecheck`, or `build`.
 
 ## 10. Code and design conventions
@@ -763,6 +799,20 @@ are read-only for product tasks.
 - Document a future v3 migration path if the persisted schema changes again.
 
 ## 12. Recent history
+
+- 2026-12-28: Added full-app JSON backup export and import inside
+  `ProfileDialog.vue` (`Data & backup` section in edit mode, plus
+  `Restore from backup` in onboarding). Exporting generates a versioned
+  `money_manager_backup_YYYY-MM-DD.json` containing all persisted data
+  (`profile`, `activeView`, `accounts`, `currentAccountId`, `categories`, and
+  `transactionsByAccount`) and auto-downloads it via `downloadExport`. Importing
+  validates the JSON envelope, displays an inline preview confirmation before
+  replacing local data, atomically restores state via `replaceAllData`,
+  `setActiveView`, and `replaceProfile`, and cleans orphan account keys. Added
+  `src/types/backup.ts`, `src/utils/backup.ts`,
+  `mocks/money-manager-backup.mock.json`, and the mandatory rule in `AGENTS.md`
+  to include every new persistent memory access in both the backup pipeline and
+  the mock file.
 
 - 2026-12-17: Added the Daily spending view. A fourth view button
   (`show_chart`, placed between By category and 6-month trend) shows a curved

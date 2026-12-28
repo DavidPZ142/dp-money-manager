@@ -977,11 +977,64 @@ export function useMoneyManager() {
     )
   }
 
+  /**
+   * Atomically replaces accounts, active account, categories, and per-account
+   * transactions from an imported backup, normalizing every record and
+   * removing orphan account transaction keys from localStorage.
+   */
+  function replaceAllData(payload: {
+    accounts: unknown
+    currentAccountId: unknown
+    categories: unknown
+    transactionsByAccount: Record<string, unknown>
+  }) {
+    const nextAccounts = parseStoredAccounts(payload.accounts)
+    const nextCategories =
+      parseStoredCategories(payload.categories) ?? createDefaultCategories()
+
+    const nextTransactions: Record<number, Transaction[]> = {}
+    for (const account of nextAccounts) {
+      const rawList = payload.transactionsByAccount[String(account.id)]
+      nextTransactions[account.id] = parseStoredTransactions(rawList) ?? []
+    }
+
+    const requestedAccountId = Number(payload.currentAccountId)
+    const nextCurrentAccountId = nextAccounts.some(
+      account => account.id === requestedAccountId
+    )
+      ? requestedAccountId
+      : DEFAULT_ACCOUNT_ID
+
+    accounts.value = nextAccounts
+    categories.value = nextCategories
+    transactionsByAccount.value = nextTransactions
+    currentAccountId.value = nextCurrentAccountId
+
+    nextTransactionId = highestTransactionId() + 1
+    nextAccountId = nextId(nextAccounts)
+    nextCategoryId = nextId(nextCategories)
+
+    saveStored(ACCOUNTS_STORAGE_KEY, nextAccounts)
+    saveStored(CATEGORIES_STORAGE_KEY, nextCategories)
+    saveStored(CURRENT_ACCOUNT_STORAGE_KEY, nextCurrentAccountId)
+    for (const account of nextAccounts) {
+      saveStored(
+        accountTransactionsKey(account.id),
+        nextTransactions[account.id]
+      )
+    }
+
+    removeOrphanAccountTransactions(
+      new Set(nextAccounts.map(account => account.id))
+    )
+  }
+
   return {
     accounts,
     currentAccountId,
     currentAccount,
     transactions,
+    transactionsByAccount,
     categories,
     incomeCategories,
     expenseCategories,
@@ -1018,6 +1071,7 @@ export function useMoneyManager() {
     updateTransaction,
     addIncome,
     addExpense,
-    removeTransaction
+    removeTransaction,
+    replaceAllData
   }
 }
