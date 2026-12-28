@@ -1,18 +1,61 @@
 // Global design tokens and base styles for Money Manager
 :root {
   --mm-bg: #f4f5f7;
+  --mm-header-bg: rgba(244, 245, 247, 0.86);
   --mm-surface: #ffffff;
+  --mm-surface-subtle: #fafafa;
+  --mm-surface-muted: #f4f4f5;
+  --mm-surface-active: #f7f8f9;
+  --mm-row-bg: rgba(24, 24, 27, 0.025);
+  --mm-row-bg-hover: rgba(24, 24, 27, 0.045);
+  --mm-preview-bg: rgba(24, 24, 27, 0.07);
+  --mm-switch-off: rgba(24, 24, 27, 0.16);
+  --mm-balance-bg:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.98),
+      rgba(250, 250, 250, 0.98)
+    ),
+    var(--mm-surface);
+
   --mm-ink: #18181b;
+  --mm-ink-secondary: #52525b;
   --mm-muted: #71717a;
+  --mm-icon-muted: #a1a1aa;
+
   // Hairline divider inside a surface (same ink, very low opacity)
   --mm-border: rgba(24, 24, 27, 0.12);
+  --mm-border-hover: rgba(24, 24, 27, 0.3);
+  --mm-border-axis: rgba(24, 24, 27, 0.22);
   // Visible 1px container outline
   --mm-border-ink: #18181b;
+
   --mm-primary: #0f766e;
+  --mm-primary-fill: #0f766e;
+  --mm-primary-soft: rgba(15, 118, 110, 0.08);
+  --mm-primary-soft-strong: rgba(15, 118, 110, 0.12);
+  --mm-primary-tint: #f0fdfa;
+  --mm-primary-border: rgba(15, 118, 110, 0.35);
+
   --mm-income: #15803d;
   --mm-income-soft: #eaf7ee;
   --mm-expense: #dc2626;
   --mm-expense-soft: #fdecec;
+  --mm-expense-border: rgba(220, 38, 38, 0.35);
+
+  --mm-track: #f1f2f4;
+  --mm-selection: rgba(15, 118, 110, 0.18);
+
+  --mm-shadow: 0 22px 44px -38px rgba(24, 24, 27, 0.5);
+  --mm-shadow-card: 0 18px 36px -32px rgba(24, 24, 27, 0.4);
+  --mm-shadow-card-hover: 0 22px 40px -30px rgba(24, 24, 27, 0.48);
+  --mm-shadow-soft: 0 16px 32px -30px rgba(24, 24, 27, 0.45);
+  --mm-shadow-menu: 0 24px 48px -28px rgba(24, 24, 27, 0.45);
+  --mm-shadow-float: 0 18px 32px -18px rgba(24, 24, 27, 0.45);
+  --mm-shadow-tip: 0 14px 26px -18px rgba(24, 24, 27, 0.5);
+  --mm-shadow-pill: 0 1px 2px rgba(9, 9, 11, 0.08);
+  --mm-shadow-fab: 0 18px 30px -12px rgba(15, 118, 110, 0.55);
+
   --mm-radius: 20px;
   --mm-radius-lg: 28px;
   // Bottom clearance for floating controls (Android nav bar / safe area)
@@ -27,18 +70,151 @@
     'JetBrains Mono', 'Cascadia Code', 'SFMono-Regular', Consolas, monospace;
 }
 
+.body--dark {
+  --mm-bg: #0f1115;
+  --mm-header-bg: rgba(15, 17, 21, 0.84);
+  --mm-surface: #171a21;
+  --mm-surface-subtle: #1d212a;
+  --mm-surface-muted: #222631;
+  --mm-surface-active: #1f242e;
+  --mm-row-bg: rgba(244, 244, 245, 0.035);
+  --mm-row-bg-hover: rgba(244, 244, 245, 0.07);
+  --mm-preview-bg: rgba(244, 244, 245, 0.1);
+  --mm-switch-off: rgba(244, 244, 245, 0.22);
+  --mm-balance-bg:
+    linear-gradient(180deg, rgba(28, 32, 41, 0.98), rgba(20, 23, 30, 0.98)),
+    var(--mm-surface);
+
+  --mm-ink: #f4f4f5;
+  --mm-ink-secondary: #cbd0da;
+  --mm-muted: #9aa1ae;
+  --mm-icon-muted: #767e8c;
+
+  --mm-border: rgba(244, 244, 245, 0.1);
+  --mm-border-hover: rgba(244, 244, 245, 0.26);
+  --mm-border-axis: rgba(244, 244, 245, 0.22);
+  --mm-border-ink: rgba(244, 244, 245, 0.18);
+
+  --mm-primary: #2dd4bf;
+  --mm-primary-fill: #0f766e;
+  --mm-primary-soft: rgba(45, 212, 191, 0.12);
+  --mm-primary-soft-strong: rgba(45, 212, 191, 0.18);
+  --mm-primary-tint: rgba(45, 212, 191, 0.11);
+  --mm-primary-border: rgba(45, 212, 191, 0.42);
+
+  --mm-income: #4ade80;
+  --mm-income-soft: rgba(74, 222, 128, 0.13);
+  --mm-expense: #f87171;
+  --mm-expense-soft: rgba(248, 113, 113, 0.14);
+  --mm-expense-border: rgba(248, 113, 113, 0.4);
+
+  --mm-track: rgba(244, 244, 245, 0.09);
+  --mm-selection: rgba(45, 212, 191, 0.26);
+
+  --mm-shadow: 0 22px 44px -34px rgba(0, 0, 0, 0.78);
+  --mm-shadow-card: 0 18px 36px -28px rgba(0, 0, 0, 0.65);
+  --mm-shadow-card-hover: 0 22px 40px -26px rgba(0, 0, 0, 0.78);
+  --mm-shadow-soft: 0 16px 32px -24px rgba(0, 0, 0, 0.65);
+  --mm-shadow-menu: 0 24px 48px -22px rgba(0, 0, 0, 0.85);
+  --mm-shadow-float: 0 18px 32px -14px rgba(0, 0, 0, 0.75);
+  --mm-shadow-tip: 0 14px 26px -14px rgba(0, 0, 0, 0.8);
+  --mm-shadow-pill: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --mm-shadow-fab: 0 18px 32px -12px rgba(15, 118, 110, 0.65);
+}
+
 body {
   color: var(--mm-ink);
   background: var(--mm-bg);
   font-family: var(--mm-font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
 }
 
 .q-page {
   background: var(--mm-bg);
+  transition: background-color 200ms ease;
+}
+
+// Keep Quasar overlays, menus, cards, and calendars aligned with the tokens.
+.body--dark {
+  .q-card,
+  .q-menu {
+    color: var(--mm-ink);
+    background: var(--mm-surface);
+  }
+
+  .q-dialog__backdrop {
+    background: rgba(0, 0, 0, 0.68);
+  }
+
+  .q-date {
+    color: var(--mm-ink);
+    background: var(--mm-surface);
+  }
+
+  .q-date__header {
+    background: var(--mm-primary-fill);
+    color: #ffffff;
+  }
+
+  .q-date__calendar-weekdays {
+    color: var(--mm-muted);
+  }
+
+  .q-tooltip {
+    border: 1px solid var(--mm-border-ink);
+    color: var(--mm-ink);
+    background: #232834;
+    box-shadow: var(--mm-shadow-tip);
+  }
+
+  .q-item:hover {
+    background: var(--mm-row-bg-hover);
+  }
+
+  .q-field--outlined .q-field__control::before {
+    border-color: var(--mm-border-ink);
+  }
+
+  .q-field--outlined .q-field__control:hover::before {
+    border-color: var(--mm-border-hover);
+  }
+
+  .q-field__native,
+  .q-field__input,
+  .q-field__prefix,
+  .q-field__suffix {
+    color: var(--mm-ink);
+  }
+
+  .q-field__label,
+  .q-select__dropdown-icon {
+    color: var(--mm-muted);
+  }
+
+  .q-btn--flat {
+    color: var(--mm-ink-secondary);
+  }
+
+  .q-btn--flat:hover {
+    color: var(--mm-ink);
+  }
+
+  .q-separator {
+    background: var(--mm-border);
+  }
 }
 
 ::selection {
-  background: rgba(15, 118, 110, 0.18);
+  background: var(--mm-selection);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body,
+  .q-page {
+    transition: none;
+  }
 }

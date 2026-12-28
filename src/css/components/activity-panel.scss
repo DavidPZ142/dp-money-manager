@@ -32,14 +32,14 @@
 }
 
 .activity-toggle:hover {
-  border-color: rgba(15, 118, 110, 0.35);
+  border-color: var(--mm-primary-border);
   color: var(--mm-primary);
-  background: rgba(15, 118, 110, 0.05);
+  background: var(--mm-primary-soft);
 }
 
 .activity-toggle.is-open {
   color: var(--mm-muted);
-  background: #f7f8f9;
+  background: var(--mm-surface-active);
 }
 
 .activity-content {
@@ -59,7 +59,7 @@
 
 .load-more:hover {
   color: var(--mm-ink);
-  background: #fafafa;
+  background: var(--mm-surface-subtle);
 }
 
 .tx-list {
@@ -110,12 +110,12 @@
 
 .tx-item__edit,
 .tx-item__delete {
-  color: #a1a1aa;
+  color: var(--mm-icon-muted);
 }
 
 .tx-item__edit:hover {
   color: var(--mm-primary);
-  background: rgba(15, 118, 110, 0.08);
+  background: var(--mm-primary-soft);
 }
 
 .tx-item__delete:hover {

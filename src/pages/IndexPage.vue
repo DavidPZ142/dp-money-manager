@@ -246,8 +246,7 @@
         :aria-label="t('overview.quickActionsAria')"
       >
         <q-fab-action
-          color="white"
-          text-color="primary"
+          class="quick-fab__action"
           icon="receipt_long"
           :label="t('overview.newTransaction')"
           label-position="left"
@@ -255,8 +254,7 @@
         />
 
         <q-fab-action
-          color="white"
-          text-color="primary"
+          class="quick-fab__action"
           icon="category"
           :label="t('overview.categories')"
           label-position="left"
@@ -264,8 +262,7 @@
         />
 
         <q-fab-action
-          color="white"
-          text-color="primary"
+          class="quick-fab__action"
           icon="file_download"
           :label="t('overview.exportData')"
           label-position="left"

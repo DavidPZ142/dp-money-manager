@@ -113,6 +113,7 @@ import { getCategoryColor } from '@/constants/categoryColors'
 import { getCategoryIcon } from '@/constants/categoryIcons'
 import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
+import { useTheme } from '@/composables/useTheme'
 import { formatCurrency, formatMonthLabel, formatPercent } from '@/utils/format'
 
 const DONUT_RADIUS = 78
@@ -123,6 +124,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const { isDark } = useTheme()
 const { expenseCategories, getExpenseBreakdown } = useMoneyManager()
 
 const monthLabel = computed(() => formatMonthLabel(props.monthKey))
@@ -139,7 +141,7 @@ const colorById = computed(() => {
   const map = new Map<number, string>()
 
   expenseCategories.value.forEach((category, index) => {
-    map.set(category.id, getCategoryColor(index))
+    map.set(category.id, getCategoryColor(index, isDark.value))
   })
 
   return map
@@ -154,7 +156,9 @@ const segments = computed(() => {
     const length = Math.max(item.share * DONUT_CIRCUMFERENCE - gap, 1)
     const segment = {
       ...item,
-      color: colorById.value.get(item.categoryId) ?? getCategoryColor(index),
+      color:
+        colorById.value.get(item.categoryId) ??
+        getCategoryColor(index, isDark.value),
       dash: length,
       offset: cumulative
     }

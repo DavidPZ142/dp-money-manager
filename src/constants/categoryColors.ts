@@ -33,22 +33,59 @@ export const CATEGORY_COLORS: string[] = [
   '#9f1239'
 ]
 
+// Brighter, high-contrast counterparts for dark mode surfaces.
+export const CATEGORY_COLORS_DARK: string[] = [
+  '#2dd4bf',
+  '#60a5fa',
+  '#fbbf24',
+  '#f87171',
+  '#a78bfa',
+  '#4ade80',
+  '#f472b6',
+  '#22d3ee',
+  '#facc15',
+  '#818cf8',
+  '#fb923c',
+  '#a3e635',
+  '#c084fc',
+  '#5eead4',
+  '#fb7185',
+  '#38bdf8',
+  '#f59e0b',
+  '#93c5fd',
+  '#34d399',
+  '#fda4af',
+  '#e879f9',
+  '#7dd3fc',
+  '#fde047',
+  '#c4b5fd',
+  '#6ee7b7',
+  '#fdba74',
+  '#60a5fa',
+  '#f0abfc',
+  '#bef264',
+  '#fda4af'
+]
+
 /**
  * Returns the color assigned to a category position.
  *
- * The first 30 positions use the curated palette. Extra categories (more than
- * 30 with spending in a month) get a deterministic HSL color generated with the
- * golden angle, so colors do not repeat immediately.
+ * The first 30 positions use the curated palette (light or dark variant). Extra
+ * categories (more than 30 with spending in a month) get a deterministic HSL
+ * color generated with the golden angle, so colors do not repeat immediately.
  */
-export function getCategoryColor(index: number) {
+export function getCategoryColor(index: number, isDark = false) {
   const safeIndex = Number.isFinite(index) ? Math.max(0, Math.floor(index)) : 0
+  const palette = isDark ? CATEGORY_COLORS_DARK : CATEGORY_COLORS
 
-  if (safeIndex < CATEGORY_COLORS.length) {
-    return CATEGORY_COLORS[safeIndex]
+  if (safeIndex < palette.length) {
+    return palette[safeIndex]
   }
 
   const hue = Math.round((safeIndex * 137.508) % 360)
-  const lightness = 38 + ((safeIndex * 7) % 12)
+  const lightness = isDark
+    ? 64 + ((safeIndex * 5) % 10)
+    : 38 + ((safeIndex * 7) % 12)
 
-  return `hsl(${hue}, 62%, ${lightness}%)`
+  return `hsl(${hue}, ${isDark ? 72 : 62}%, ${lightness}%)`
 }

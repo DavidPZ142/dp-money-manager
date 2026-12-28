@@ -29,7 +29,7 @@
   overflow: hidden;
   border: 1px solid var(--mm-border);
   border-radius: 16px;
-  background: #fafafa;
+  background: var(--mm-surface-subtle);
 }
 
 .daily-summary__item {
@@ -121,7 +121,7 @@
 }
 
 .daily-grid.is-base {
-  stroke: rgba(24, 24, 27, 0.22);
+  stroke: var(--mm-border-axis);
 }
 
 .daily-axis-label {
@@ -197,7 +197,7 @@
   border: 1px solid var(--mm-border-ink);
   border-radius: 12px;
   background: var(--mm-surface);
-  box-shadow: 0 14px 26px -18px rgba(24, 24, 27, 0.5);
+  box-shadow: var(--mm-shadow-tip);
   white-space: nowrap;
   pointer-events: none;
   transform: translate(-50%, calc(-100% - 10px));

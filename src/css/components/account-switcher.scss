@@ -12,7 +12,7 @@
   padding: 4px 8px 4px 5px;
   border: 1px solid var(--mm-border-ink);
   border-radius: 999px;
-  background: #fafafa;
+  background: var(--mm-surface-subtle);
   color: var(--mm-ink);
   font-size: 0.76rem;
   font-weight: 600;
@@ -31,7 +31,7 @@
   place-items: center;
   border-radius: 9px;
   color: var(--mm-primary);
-  background: rgba(15, 118, 110, 0.1);
+  background: var(--mm-primary-soft);
 }
 
 .account-chip__icon :deep(svg) {
@@ -58,7 +58,7 @@
   max-width: min(92vw, 340px);
   border: 1px solid var(--mm-border-ink);
   border-radius: 16px;
-  box-shadow: 0 24px 48px -28px rgba(24, 24, 27, 0.45);
+  box-shadow: var(--mm-shadow-menu);
 }
 
 .account-menu__head {
@@ -90,7 +90,7 @@
 }
 
 .account-menu__item--active {
-  background: rgba(15, 118, 110, 0.07);
+  background: var(--mm-primary-soft);
 }
 
 .account-menu__avatar {
@@ -137,7 +137,7 @@
 
 .account-menu__action:hover {
   color: var(--mm-primary);
-  background: rgba(15, 118, 110, 0.08);
+  background: var(--mm-primary-soft);
 }
 
 .account-menu__action--delete:hover {

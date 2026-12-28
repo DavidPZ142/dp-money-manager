@@ -56,10 +56,17 @@ changes the all-time balance.
 
 Implemented and working:
 
-- Clean header with the `Money Manager` title and a compact profile badge
-  showing the user's selected SVG profile avatar icon plus the stored profile
-  name. Tapping the badge opens the profile dialog in edit mode. The side drawer
-  was removed; navigation is scroll-based on the single page.
+- Clean header with the `Money Manager` title, a circular sun/moon theme toggle
+  button (`useTheme.ts`, persisted in `mm.theme.v1`, defaulting to the device
+  `prefers-color-scheme`), and a compact profile badge showing the user's
+  selected SVG profile avatar icon plus the stored profile name. Tapping the
+  badge opens the profile dialog in edit mode. The side drawer was removed;
+  navigation is scroll-based on the single page.
+- Full light/dark mode support powered by Quasar's `Dark.set()` (`.body--dark`)
+  and semantic CSS custom properties in `src/css/app.scss`, covering all
+  panels, dialogs, menus, calendars, floating controls, buttons, inputs,
+  empty states, `ErrorNotFound`, and charts (including a bright dark-mode
+  `CATEGORY_COLORS_DARK` palette in `src/constants/categoryColors.ts`).
 - Local user profile (`mm.profile.v1`, `{ name, icon, showCents }`) initialized
   empty with the default avatar (`cool`). While the name is missing, a
   persistent onboarding dialog (`ProfileDialog`) blocks the app: it cannot be
@@ -192,6 +199,7 @@ src/
   composables/useExportDialog.ts
   composables/useI18n.ts
   composables/useMoneyManager.ts
+  composables/useTheme.ts
   composables/useTransactionDialog.ts
   composables/useUserProfile.ts
   constants/accounts.ts

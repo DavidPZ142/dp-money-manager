@@ -4,7 +4,11 @@ export const es: Messages = {
   app: {
     title: 'Money Manager',
     personalFallback: 'Personal',
-    editProfileAria: 'Editar perfil'
+    editProfileAria: 'Editar perfil',
+    switchToDarkAria: 'Cambiar a modo oscuro',
+    switchToLightAria: 'Cambiar a modo claro',
+    darkMode: 'Modo oscuro',
+    lightMode: 'Modo claro'
   },
   common: {
     close: 'Cerrar',

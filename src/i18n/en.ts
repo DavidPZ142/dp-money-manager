@@ -2,7 +2,11 @@ export const en = {
   app: {
     title: 'Money Manager',
     personalFallback: 'Personal',
-    editProfileAria: 'Edit profile'
+    editProfileAria: 'Edit profile',
+    switchToDarkAria: 'Switch to dark mode',
+    switchToLightAria: 'Switch to light mode',
+    darkMode: 'Dark mode',
+    lightMode: 'Light mode'
   },
   common: {
     close: 'Close',

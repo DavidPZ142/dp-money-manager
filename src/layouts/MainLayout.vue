@@ -6,19 +6,42 @@
           t('app.title')
         }}</q-toolbar-title>
 
-        <button
-          type="button"
-          class="app-header__badge"
-          :aria-label="t('app.editProfileAria')"
-          @click="openProfileDialog"
-        >
-          <span
-            class="app-header__avatar"
-            aria-hidden="true"
-            v-html="badgeAvatar.svg"
-          />
-          <span class="app-header__name">{{ badgeName }}</span>
-        </button>
+        <div class="app-header__actions">
+          <button
+            type="button"
+            class="app-header__theme-toggle"
+            :class="{ 'is-dark': isDark }"
+            :aria-label="
+              isDark ? t('app.switchToLightAria') : t('app.switchToDarkAria')
+            "
+            :aria-pressed="isDark"
+            @click="toggleTheme"
+          >
+            <q-icon
+              :name="isDark ? 'light_mode' : 'dark_mode'"
+              size="17px"
+              class="app-header__theme-icon"
+              aria-hidden="true"
+            />
+            <q-tooltip :offset="[0, 8]">
+              {{ isDark ? t('app.lightMode') : t('app.darkMode') }}
+            </q-tooltip>
+          </button>
+
+          <button
+            type="button"
+            class="app-header__badge"
+            :aria-label="t('app.editProfileAria')"
+            @click="openProfileDialog"
+          >
+            <span
+              class="app-header__avatar"
+              aria-hidden="true"
+              v-html="badgeAvatar.svg"
+            />
+            <span class="app-header__name">{{ badgeName }}</span>
+          </button>
+        </div>
       </q-toolbar>
     </q-header>
 
@@ -35,9 +58,11 @@ import { computed } from 'vue'
 import ProfileDialog from '@/components/ProfileDialog.vue'
 import { getProfileIcon } from '@/constants/profileIcons'
 import { useI18n } from '@/composables/useI18n'
+import { useTheme } from '@/composables/useTheme'
 import { useUserProfile } from '@/composables/useUserProfile'
 
 const { t } = useI18n()
+const { isDark, toggleTheme } = useTheme()
 const { profileName, profileIcon, openProfileDialog } = useUserProfile()
 
 const badgeName = computed(() => profileName.value || t('app.personalFallback'))
