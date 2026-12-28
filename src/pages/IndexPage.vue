@@ -3,21 +3,24 @@
     <div class="page-shell">
       <header id="overview" class="page-heading">
         <div class="page-heading__text">
-          <p class="eyebrow">Overview</p>
+          <p class="eyebrow">{{ t('overview.eyebrow') }}</p>
           <h1 class="page-title">
             <span
               class="page-title__logo"
               aria-hidden="true"
               v-html="APP_LOGO_SVG"
             />
-            <span class="page-title__text">Your money, in order</span>
+            <span class="page-title__text">{{ t('overview.title') }}</span>
           </h1>
           <p class="page-subtitle">
-            Track your balance, add transactions, and keep your finances clear.
+            {{ t('overview.subtitle') }}
           </p>
         </div>
 
-        <section class="month-switcher" aria-label="Month selection">
+        <section
+          class="month-switcher"
+          :aria-label="t('overview.monthSelectionAria')"
+        >
           <div class="month-switcher__control">
             <q-btn
               flat
@@ -25,7 +28,7 @@
               dense
               icon="chevron_left"
               class="month-switcher__arrow"
-              aria-label="Previous month"
+              :aria-label="t('overview.previousMonthAria')"
               @click="shiftSelectedMonth(-1)"
             />
 
@@ -68,7 +71,9 @@
                       <q-item-label>{{ formatMonthLabel(month) }}</q-item-label>
                     </q-item-section>
                     <q-item-section v-if="month === currentMonth" side>
-                      <span class="month-menu__badge">Current</span>
+                      <span class="month-menu__badge">
+                        {{ t('overview.currentMonthBadge') }}
+                      </span>
                     </q-item-section>
                   </q-item>
                 </q-list>
@@ -95,7 +100,7 @@
               dense
               icon="chevron_right"
               class="month-switcher__arrow"
-              aria-label="Next month"
+              :aria-label="t('overview.nextMonthAria')"
               @click="shiftSelectedMonth(1)"
             />
           </div>
@@ -106,7 +111,7 @@
             no-caps
             dense
             icon="today"
-            label="This month"
+            :label="t('overview.thisMonth')"
             class="month-switcher__reset"
             @click="selectMonth(currentMonth)"
           />
@@ -115,7 +120,7 @@
 
       <section
         class="balance-card"
-        :aria-label="`Total balance for ${accountLabel}`"
+        :aria-label="t('overview.totalBalanceAria', { account: accountLabel })"
       >
         <div class="balance-card__top">
           <div class="balance-card__heading">
@@ -123,9 +128,11 @@
               <q-icon name="account_balance_wallet" size="20px" />
             </span>
             <div>
-              <p class="balance-card__label">Total balance</p>
+              <p class="balance-card__label">{{
+                t('overview.totalBalance')
+              }}</p>
               <p class="balance-card__caption">
-                All-time balance in {{ accountLabel }}
+                {{ t('overview.allTimeBalanceIn', { account: accountLabel }) }}
               </p>
             </div>
           </div>
@@ -143,14 +150,19 @@
           id="income"
           type="button"
           class="summary-card summary-card--income"
-          :aria-label="`Add income transaction. ${selectedMonthLabel}: ${formatCurrency(monthTotals.income)}`"
+          :aria-label="
+            t('overview.addIncomeAria', {
+              month: selectedMonthLabel,
+              amount: formatCurrency(monthTotals.income)
+            })
+          "
           @click="handleOpenTransaction('income')"
         >
           <span class="summary-card__icon">
             <q-icon name="south_west" size="20px" />
           </span>
           <div>
-            <p class="summary-card__label">Income</p>
+            <p class="summary-card__label">{{ t('common.income') }}</p>
             <p class="summary-card__amount">
               {{ formatCurrency(monthTotals.income) }}
             </p>
@@ -162,14 +174,19 @@
           id="expenses"
           type="button"
           class="summary-card summary-card--expense"
-          :aria-label="`Add expense transaction. ${selectedMonthLabel}: ${formatCurrency(monthTotals.expense)}`"
+          :aria-label="
+            t('overview.addExpenseAria', {
+              month: selectedMonthLabel,
+              amount: formatCurrency(monthTotals.expense)
+            })
+          "
           @click="handleOpenTransaction('expense')"
         >
           <span class="summary-card__icon">
             <q-icon name="north_east" size="20px" />
           </span>
           <div>
-            <p class="summary-card__label">Expenses</p>
+            <p class="summary-card__label">{{ t('common.expenses') }}</p>
             <p class="summary-card__amount">
               {{ formatCurrency(monthTotals.expense) }}
             </p>
@@ -205,7 +222,7 @@
       <p class="storage-note">
         <q-icon name="save" size="15px" />
         <span>
-          Saved on this device. Clearing browser or app data will erase it.
+          {{ t('overview.storageNote') }}
         </span>
       </p>
     </div>
@@ -226,13 +243,13 @@
         active-icon="close"
         size="lg"
         class="quick-fab"
-        aria-label="Quick actions"
+        :aria-label="t('overview.quickActionsAria')"
       >
         <q-fab-action
           color="white"
           text-color="primary"
           icon="receipt_long"
-          label="New transaction"
+          :label="t('overview.newTransaction')"
           label-position="left"
           @click="handleNewTransaction"
         />
@@ -241,7 +258,7 @@
           color="white"
           text-color="primary"
           icon="category"
-          label="Categories"
+          :label="t('overview.categories')"
           label-position="left"
           @click="handleManageCategories"
         />
@@ -250,7 +267,7 @@
           color="white"
           text-color="primary"
           icon="file_download"
-          label="Export data"
+          :label="t('overview.exportData')"
           label-position="left"
           @click="handleExportData"
         />
@@ -295,12 +312,15 @@ import ViewSwitcher from '@/components/ViewSwitcher.vue'
 import { useActiveView } from '@/composables/useActiveView'
 import { useCategoryDialog } from '@/composables/useCategoryDialog'
 import { useExportDialog } from '@/composables/useExportDialog'
+import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import { useTransactionDialog } from '@/composables/useTransactionDialog'
 import type { Account, Transaction, TransactionType } from '@/types/transaction'
 import { currentMonthKey, shiftMonthKey } from '@/utils/date'
 import { formatCurrency, formatMonthLabel } from '@/utils/format'
 import { APP_LOGO_SVG } from '@/constants/logo'
+
+const { t } = useI18n()
 
 const {
   currentAccount,
@@ -332,7 +352,7 @@ const accountToDelete = ref<Account | null>(null)
 const selectedMonthLabel = computed(() => formatMonthLabel(selectedMonth.value))
 
 const accountLabel = computed(
-  () => currentAccount.value?.name ?? 'this account'
+  () => currentAccount.value?.name ?? t('common.thisAccount')
 )
 
 const canExpandMonthMenu = computed(() => transactionMonths.value.length > 1)

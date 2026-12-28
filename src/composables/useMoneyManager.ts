@@ -1,4 +1,6 @@
 import { computed, ref, watch } from 'vue'
+import { useUserProfile } from '@/composables/useUserProfile'
+import { MESSAGES } from '@/i18n'
 import {
   ACCOUNT_NAME_MAX_LENGTH,
   DEFAULT_ACCOUNT_ICON,
@@ -641,7 +643,11 @@ export function useMoneyManager() {
   }
 
   function getCategoryName(id: number) {
-    return categoryById.value.get(id)?.name ?? 'Uncategorized'
+    const { language } = useUserProfile()
+    return (
+      categoryById.value.get(id)?.name ??
+      MESSAGES[language.value].common.uncategorized
+    )
   }
 
   function getCategoryIconId(id: number) {

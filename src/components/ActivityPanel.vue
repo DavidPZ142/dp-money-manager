@@ -2,12 +2,16 @@
   <section class="panel panel--list">
     <div class="panel__head">
       <div>
-        <p class="eyebrow">Activity</p>
-        <h2 class="panel__title">Transactions</h2>
+        <p class="eyebrow">{{ t('activity.eyebrow') }}</p>
+        <h2 class="panel__title">{{ t('activity.title') }}</h2>
         <p class="panel__subtitle">
-          {{ monthLabel }} ·
-          {{ transactions.length }}
-          {{ transactions.length === 1 ? 'transaction' : 'transactions' }}
+          {{
+            t('activity.subtitle', {
+              month: monthLabel,
+              count: transactions.length,
+              unit: transactionUnit
+            })
+          }}
         </p>
       </div>
       <span class="count-badge">{{ transactions.length }}</span>
@@ -20,7 +24,7 @@
         class="activity-toggle"
         :class="{ 'is-open': isActivityOpen }"
         :icon="isActivityOpen ? 'expand_less' : 'expand_more'"
-        :label="isActivityOpen ? 'Hide activity' : 'Show activity'"
+        :label="isActivityOpen ? t('activity.hide') : t('activity.show')"
         :aria-expanded="isActivityOpen"
         aria-controls="activity-content"
         @click="toggleActivity"
@@ -53,7 +57,11 @@
             <p class="tx-item__meta">
               {{ getCategoryName(transaction.categoryId) }} ·
               {{ formatDate(transaction.date) }} ·
-              {{ transaction.type === 'income' ? 'Income' : 'Expense' }}
+              {{
+                transaction.type === 'income'
+                  ? t('common.income')
+                  : t('common.expense')
+              }}
             </p>
           </div>
 
@@ -71,7 +79,7 @@
               dense
               icon="edit"
               class="tx-item__edit"
-              aria-label="Edit transaction"
+              :aria-label="t('activity.editAria')"
               @click="emit('edit', transaction)"
             />
 
@@ -81,7 +89,7 @@
               dense
               icon="delete_outline"
               class="tx-item__delete"
-              aria-label="Delete transaction"
+              :aria-label="t('activity.deleteAria')"
               @click="emit('delete', transaction)"
             />
           </div>
@@ -90,9 +98,11 @@
 
       <div v-else class="empty-state">
         <q-icon name="receipt_long" size="28px" />
-        <p class="empty-state__title">No transactions in {{ monthLabel }}</p>
+        <p class="empty-state__title">
+          {{ t('activity.emptyTitle', { month: monthLabel }) }}
+        </p>
         <p class="empty-state__text">
-          Add an income or expense to fill this month.
+          {{ t('activity.emptyText') }}
         </p>
       </div>
 
@@ -102,7 +112,7 @@
         no-caps
         class="load-more"
         icon="expand_more"
-        :label="`Load more (${remainingCount})`"
+        :label="t('activity.loadMore', { count: remainingCount })"
         @click="loadMore"
       />
     </div>
@@ -112,6 +122,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { getCategoryIcon } from '@/constants/categoryIcons'
+import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import type { Transaction } from '@/types/transaction'
 import {
@@ -133,12 +144,19 @@ const emit = defineEmits<{
   delete: [transaction: Transaction]
 }>()
 
+const { t } = useI18n()
 const { getCategoryName, getCategoryIconId } = useMoneyManager()
 
 const isActivityOpen = ref(true)
 const visibleCount = ref(PAGE_SIZE)
 
 const monthLabel = computed(() => formatMonthLabel(props.monthKey))
+
+const transactionUnit = computed(() =>
+  props.transactions.length === 1
+    ? t('common.transactionSingular')
+    : t('common.transactionPlural')
+)
 
 const visibleTransactions = computed(() => {
   return props.transactions.slice(0, visibleCount.value)

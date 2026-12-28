@@ -1,45 +1,29 @@
 import { useUserProfile } from '@/composables/useUserProfile'
+import { getIntlLocale } from '@/i18n/types'
 import type { TransactionType } from '@/types/transaction'
 import { monthKeyToEpoch } from '@/utils/date'
 
-const { showCents } = useUserProfile()
+const { showCents, language } = useUserProfile()
 
-const amountFormatter = new Intl.NumberFormat('en-US', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2
-})
+const amountFormatters = new Map<string, Intl.NumberFormat>()
+const wholeAmountFormatters = new Map<string, Intl.NumberFormat>()
+const shortDateFormatters = new Map<string, Intl.DateTimeFormat>()
+const monthFormatters = new Map<string, Intl.DateTimeFormat>()
+const shortMonthFormatters = new Map<string, Intl.DateTimeFormat>()
+const percentFormatters = new Map<string, Intl.NumberFormat>()
+const compactAmountFormatters = new Map<string, Intl.NumberFormat>()
 
-const wholeAmountFormatter = new Intl.NumberFormat('en-US', {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 0
-})
+function getCached<T>(map: Map<string, T>, key: string, create: () => T): T {
+  const existing = map.get(key)
+  if (existing) return existing
+  const created = create()
+  map.set(key, created)
+  return created
+}
 
-const shortDateFormatter = new Intl.DateTimeFormat('en-US', {
-  day: '2-digit',
-  month: 'short',
-  timeZone: 'UTC'
-})
-
-const monthFormatter = new Intl.DateTimeFormat('en-US', {
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC'
-})
-
-const shortMonthFormatter = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  timeZone: 'UTC'
-})
-
-const percentFormatter = new Intl.NumberFormat('en-US', {
-  style: 'percent',
-  maximumFractionDigits: 1
-})
-
-const compactAmountFormatter = new Intl.NumberFormat('en-US', {
-  notation: 'compact',
-  maximumFractionDigits: 1
-})
+function activeIntlLocale() {
+  return getIntlLocale(language.value)
+}
 
 export function formatCurrency(value: number) {
   const safeValue = Number.isFinite(value) ? value : 0
@@ -48,7 +32,26 @@ export function formatCurrency(value: number) {
     ? Math.round(Math.abs(safeValue) * 100) / 100
     : Math.round(Math.abs(safeValue))
   const sign = safeValue < 0 && magnitude > 0 ? '-' : ''
-  const formatter = withCents ? amountFormatter : wholeAmountFormatter
+  const locale = activeIntlLocale()
+  const formatter = withCents
+    ? getCached(
+        amountFormatters,
+        locale,
+        () =>
+          new Intl.NumberFormat(locale, {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+          })
+      )
+    : getCached(
+        wholeAmountFormatters,
+        locale,
+        () =>
+          new Intl.NumberFormat(locale, {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+          })
+      )
 
   return `${sign}$${formatter.format(magnitude)}`
 }
@@ -57,8 +60,18 @@ export function formatCurrency(value: number) {
 export function formatCompactCurrency(value: number) {
   const safeValue = Number.isFinite(value) ? value : 0
   const sign = safeValue < 0 ? '-' : ''
+  const locale = activeIntlLocale()
+  const formatter = getCached(
+    compactAmountFormatters,
+    locale,
+    () =>
+      new Intl.NumberFormat(locale, {
+        notation: 'compact',
+        maximumFractionDigits: 1
+      })
+  )
 
-  return `${sign}$${compactAmountFormatter.format(Math.abs(safeValue))}`
+  return `${sign}$${formatter.format(Math.abs(safeValue))}`
 }
 
 export function formatSignedCurrency(amount: number, type: TransactionType) {
@@ -69,22 +82,70 @@ export function formatSignedCurrency(amount: number, type: TransactionType) {
 
 export function formatDate(epoch: number) {
   if (!Number.isFinite(epoch)) return ''
+  const locale = activeIntlLocale()
+  const formatter = getCached(
+    shortDateFormatters,
+    locale,
+    () =>
+      new Intl.DateTimeFormat(locale, {
+        day: '2-digit',
+        month: 'short',
+        timeZone: 'UTC'
+      })
+  )
 
-  return shortDateFormatter.format(new Date(epoch)).replace('.', '')
+  return formatter.format(new Date(epoch)).replace('.', '')
+}
+
+function capitalizeFirst(value: string) {
+  return value.length > 0 ? value[0].toUpperCase() + value.slice(1) : value
 }
 
 export function formatMonthLabel(monthKey: string) {
-  return monthFormatter.format(new Date(monthKeyToEpoch(monthKey)))
+  const locale = activeIntlLocale()
+  const formatter = getCached(
+    monthFormatters,
+    locale,
+    () =>
+      new Intl.DateTimeFormat(locale, {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC'
+      })
+  )
+
+  return capitalizeFirst(formatter.format(new Date(monthKeyToEpoch(monthKey))))
 }
 
 export function formatShortMonthLabel(monthKey: string) {
-  return shortMonthFormatter
-    .format(new Date(monthKeyToEpoch(monthKey)))
-    .replace('.', '')
+  const locale = activeIntlLocale()
+  const formatter = getCached(
+    shortMonthFormatters,
+    locale,
+    () =>
+      new Intl.DateTimeFormat(locale, {
+        month: 'short',
+        timeZone: 'UTC'
+      })
+  )
+
+  return capitalizeFirst(
+    formatter.format(new Date(monthKeyToEpoch(monthKey))).replace('.', '')
+  )
 }
 
 export function formatPercent(value: number) {
   const safeValue = Number.isFinite(value) ? value : 0
+  const locale = activeIntlLocale()
+  const formatter = getCached(
+    percentFormatters,
+    locale,
+    () =>
+      new Intl.NumberFormat(locale, {
+        style: 'percent',
+        maximumFractionDigits: 1
+      })
+  )
 
-  return percentFormatter.format(safeValue)
+  return formatter.format(safeValue)
 }

@@ -10,8 +10,10 @@
             <q-icon name="delete_outline" size="20px" />
           </span>
           <div>
-            <p class="eyebrow">Confirm deletion</p>
-            <h3 class="delete-category-dialog__title">Delete this category?</h3>
+            <p class="eyebrow">{{ t('deleteCategory.eyebrow') }}</p>
+            <h3 class="delete-category-dialog__title">
+              {{ t('deleteCategory.title') }}
+            </h3>
           </div>
         </div>
         <q-btn
@@ -20,7 +22,7 @@
           dense
           icon="close"
           v-close-popup
-          aria-label="Cancel deletion"
+          :aria-label="t('deleteCategory.cancelAria')"
         />
       </q-card-section>
 
@@ -35,8 +37,12 @@
           <div class="delete-category-preview__body">
             <p class="delete-category-preview__name">{{ category.name }}</p>
             <p class="delete-category-preview__meta">
-              {{ category.type === 'income' ? 'Income' : 'Expense' }} ·
-              {{ usageLabel }}
+              {{
+                category.type === 'income'
+                  ? t('common.income')
+                  : t('common.expense')
+              }}
+              · {{ usageLabel }}
             </p>
           </div>
         </div>
@@ -49,7 +55,7 @@
           class="field"
           outlined
           :options="replacementOptions"
-          label="Move existing transactions to"
+          :label="t('deleteCategory.moveToLabel')"
           option-label="name"
           option-value="id"
           emit-value
@@ -92,13 +98,13 @@
       </q-card-section>
 
       <q-card-actions align="right" class="delete-category-dialog__actions">
-        <q-btn flat no-caps label="Cancel" v-close-popup />
+        <q-btn flat no-caps :label="t('common.cancel')" v-close-popup />
         <q-btn
           unelevated
           no-caps
           color="negative"
           icon="delete_outline"
-          label="Delete category"
+          :label="t('deleteCategory.confirm')"
           :disable="!canConfirm"
           @click="handleConfirm"
         />
@@ -110,6 +116,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { getCategoryIcon } from '@/constants/categoryIcons'
+import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import type { Category } from '@/types/transaction'
 
@@ -122,6 +129,7 @@ const emit = defineEmits<{
   confirm: [replacementCategoryId?: number]
 }>()
 
+const { t } = useI18n()
 const { getCategoriesByType, getCategoryUsageCount } = useMoneyManager()
 
 const replacementId = ref<number | null>(null)
@@ -130,10 +138,16 @@ const usageCount = computed(() => {
   return props.category ? getCategoryUsageCount(props.category.id) : 0
 })
 
+const transactionUnit = computed(() =>
+  usageCount.value === 1
+    ? t('common.transactionSingular')
+    : t('common.transactionPlural')
+)
+
 const usageLabel = computed(() => {
   const count = usageCount.value
-  if (count === 0) return 'Unused'
-  return `${count} ${count === 1 ? 'transaction' : 'transactions'}`
+  if (count === 0) return t('common.unused')
+  return `${count} ${transactionUnit.value}`
 })
 
 const replacementOptions = computed(() => {
@@ -160,12 +174,13 @@ const warning = computed(() => {
   const count = usageCount.value
 
   if (count === 0) {
-    return 'This category is not used by any transactions. Deleting it cannot be undone.'
+    return t('deleteCategory.warningEmpty')
   }
 
-  return `This category is used in ${count} ${
-    count === 1 ? 'transaction' : 'transactions'
-  } across your accounts. Choose another category to reassign them before deleting.`
+  return t('deleteCategory.warningWithTx', {
+    count,
+    unit: transactionUnit.value
+  })
 })
 
 watch(

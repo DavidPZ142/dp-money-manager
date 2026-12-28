@@ -4,9 +4,9 @@
     :offset="[0, 0]"
     class="view-switcher-sticky"
   >
-    <div class="view-switcher" role="group" aria-label="Dashboard view">
+    <div class="view-switcher" role="group" :aria-label="t('views.groupAria')">
       <q-btn
-        v-for="view in VIEW_OPTIONS"
+        v-for="view in viewOptions"
         :key="view.id"
         flat
         round
@@ -27,7 +27,9 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useActiveView } from '@/composables/useActiveView'
+import { useI18n } from '@/composables/useI18n'
 import type { DashboardView } from '@/types/charts'
 
 interface ViewOption {
@@ -36,14 +38,15 @@ interface ViewOption {
   icon: string
 }
 
-const VIEW_OPTIONS: ViewOption[] = [
-  { id: 'activity', label: 'Activity', icon: 'receipt_long' },
-  { id: 'categories', label: 'By category', icon: 'pie_chart' },
-  { id: 'daily', label: 'Daily spending', icon: 'show_chart' },
-  { id: 'trend', label: '6-month trend', icon: 'bar_chart' }
-]
-
+const { t } = useI18n()
 const { activeView, setActiveView } = useActiveView()
+
+const viewOptions = computed<ViewOption[]>(() => [
+  { id: 'activity', label: t('views.activity'), icon: 'receipt_long' },
+  { id: 'categories', label: t('views.categories'), icon: 'pie_chart' },
+  { id: 'daily', label: t('views.daily'), icon: 'show_chart' },
+  { id: 'trend', label: t('views.trend'), icon: 'bar_chart' }
+])
 </script>
 
 <style scoped lang="scss" src="../css/components/view-switcher.scss"></style>

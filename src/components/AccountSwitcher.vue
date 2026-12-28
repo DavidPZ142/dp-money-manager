@@ -5,7 +5,7 @@
       no-caps
       class="account-chip"
       aria-haspopup="menu"
-      :aria-label="`Switch account, current: ${accountLabel}`"
+      :aria-label="t('accounts.switchAria', { account: accountLabel })"
     >
       <span
         class="account-chip__icon"
@@ -22,7 +22,7 @@
         class="account-menu"
       >
         <div class="account-menu__head">
-          <p class="eyebrow">Accounts</p>
+          <p class="eyebrow">{{ t('common.accounts') }}</p>
           <span class="account-menu__count">{{ accountRows.length }}</span>
         </div>
 
@@ -65,7 +65,7 @@
                 icon="edit"
                 size="sm"
                 class="account-menu__action"
-                :aria-label="`Edit ${account.name}`"
+                :aria-label="t('accounts.editAria', { name: account.name })"
                 @click.stop="handleEdit(account.id)"
               />
               <q-btn
@@ -76,7 +76,7 @@
                 icon="delete_outline"
                 size="sm"
                 class="account-menu__action account-menu__action--delete"
-                :aria-label="`Delete ${account.name}`"
+                :aria-label="t('accounts.deleteAria', { name: account.name })"
                 @click.stop="handleDelete(account)"
               />
             </q-item-section>
@@ -88,7 +88,7 @@
             flat
             no-caps
             icon="add"
-            label="New account"
+            :label="t('accounts.newAccount')"
             class="account-menu__create"
             @click="handleCreate"
           />
@@ -103,6 +103,7 @@ import { computed, ref } from 'vue'
 import { DEFAULT_ACCOUNT_ID } from '@/constants/accounts'
 import { getCategoryIcon } from '@/constants/categoryIcons'
 import { useAccountDialog } from '@/composables/useAccountDialog'
+import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import type { Account } from '@/types/transaction'
 import { formatCurrency } from '@/utils/format'
@@ -110,6 +111,8 @@ import { formatCurrency } from '@/utils/format'
 const emit = defineEmits<{
   delete: [account: Account]
 }>()
+
+const { t } = useI18n()
 
 const {
   accounts,
@@ -122,7 +125,9 @@ const { openCreateAccount, openEditAccount } = useAccountDialog()
 
 const isMenuOpen = ref(false)
 
-const accountLabel = computed(() => currentAccount.value?.name ?? 'Account')
+const accountLabel = computed(
+  () => currentAccount.value?.name ?? t('common.account')
+)
 const currentIconSvg = computed(
   () => getCategoryIcon(currentAccount.value?.icon).svg
 )

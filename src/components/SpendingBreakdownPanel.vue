@@ -2,12 +2,16 @@
   <section class="panel panel--chart">
     <div class="panel__head">
       <div>
-        <p class="eyebrow">Categories</p>
-        <h2 class="panel__title">Spending by category</h2>
+        <p class="eyebrow">{{ t('spending.eyebrow') }}</p>
+        <h2 class="panel__title">{{ t('spending.title') }}</h2>
         <p class="panel__subtitle">
-          {{ monthLabel }} ·
-          {{ segments.length }}
-          {{ segments.length === 1 ? 'category' : 'categories' }}
+          {{
+            t('spending.subtitle', {
+              month: monthLabel,
+              count: segments.length,
+              unit: categoryUnit
+            })
+          }}
         </p>
       </div>
       <span class="count-badge">{{ segments.length }}</span>
@@ -77,7 +81,11 @@
           <span class="spending-legend__body">
             <span class="spending-legend__name">{{ segment.name }}</span>
             <span class="spending-legend__meta">
-              {{ formatPercent(segment.share) }} of spending
+              {{
+                t('spending.ofSpending', {
+                  percent: formatPercent(segment.share)
+                })
+              }}
             </span>
           </span>
           <span class="spending-legend__amount">
@@ -89,9 +97,11 @@
 
     <div v-else class="empty-state">
       <q-icon name="pie_chart" size="28px" />
-      <p class="empty-state__title">No expenses in {{ monthLabel }}</p>
+      <p class="empty-state__title">
+        {{ t('spending.emptyTitle', { month: monthLabel }) }}
+      </p>
       <p class="empty-state__text">
-        Add an expense to see the category breakdown.
+        {{ t('spending.emptyText') }}
       </p>
     </div>
   </section>
@@ -101,6 +111,7 @@
 import { computed, ref } from 'vue'
 import { getCategoryColor } from '@/constants/categoryColors'
 import { getCategoryIcon } from '@/constants/categoryIcons'
+import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import { formatCurrency, formatMonthLabel, formatPercent } from '@/utils/format'
 
@@ -111,6 +122,7 @@ const props = defineProps<{
   monthKey: string
 }>()
 
+const { t } = useI18n()
 const { expenseCategories, getExpenseBreakdown } = useMoneyManager()
 
 const monthLabel = computed(() => formatMonthLabel(props.monthKey))
@@ -153,6 +165,12 @@ const segments = computed(() => {
   })
 })
 
+const categoryUnit = computed(() =>
+  segments.value.length === 1
+    ? t('common.categorySingular')
+    : t('common.categoryPlural')
+)
+
 const hoveredId = ref<number | null>(null)
 
 const hoveredSegment = computed(() => {
@@ -163,10 +181,15 @@ const hoveredSegment = computed(() => {
 })
 
 const centerAmount = computed(() => hoveredSegment.value?.amount ?? total.value)
-const centerLabel = computed(() => hoveredSegment.value?.name ?? 'Spent')
+const centerLabel = computed(
+  () => hoveredSegment.value?.name ?? t('spending.spent')
+)
 
 const donutLabel = computed(() => {
-  return `Spending by category in ${monthLabel.value}: ${formatCurrency(total.value)}`
+  return t('spending.donutAria', {
+    month: monthLabel.value,
+    amount: formatCurrency(total.value)
+  })
 })
 </script>
 

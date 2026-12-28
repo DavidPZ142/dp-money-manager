@@ -157,6 +157,58 @@
   }
 }
 
+.setting-row--static {
+  cursor: default;
+
+  &:hover {
+    border-color: var(--mm-border);
+    background: rgba(24, 24, 27, 0.025);
+  }
+}
+
+.language-switch {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--mm-border);
+  border-radius: 999px;
+  background: var(--mm-surface);
+}
+
+.language-switch__option {
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--mm-muted);
+  background: transparent;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.1;
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+
+  &:hover:not(.is-selected) {
+    color: var(--mm-ink);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.28);
+  }
+
+  &.is-selected {
+    color: #ffffff;
+    background: var(--mm-primary);
+    box-shadow: 0 2px 6px rgba(15, 118, 110, 0.24);
+  }
+}
+
 .setting-row__icon {
   display: grid;
   flex: 0 0 auto;

@@ -1,3 +1,6 @@
+import { MESSAGES, interpolate } from '@/i18n'
+import { DEFAULT_LOCALE, isValidLocale } from '@/i18n/types'
+import { useUserProfile } from '@/composables/useUserProfile'
 import {
   BACKUP_FORMAT_ID,
   BACKUP_SCHEMA_VERSION,
@@ -8,6 +11,12 @@ import {
 import type { DashboardView } from '@/types/charts'
 import type { Transaction } from '@/types/transaction'
 import { todayISO } from '@/utils/date'
+
+const { language } = useUserProfile()
+
+function backupErrors() {
+  return MESSAGES[language.value].backupErrors
+}
 
 const VALID_VIEWS: DashboardView[] = [
   'activity',
@@ -75,6 +84,7 @@ function countTransactions(raw: unknown) {
  * the user confirms the restore.
  */
 export function parseBackupJson(rawText: string): BackupParseResult {
+  const errors = backupErrors()
   let parsed: unknown
 
   try {
@@ -82,22 +92,21 @@ export function parseBackupJson(rawText: string): BackupParseResult {
   } catch {
     return {
       ok: false,
-      error: 'The selected file is not valid JSON.'
+      error: errors.invalidJson
     }
   }
 
   if (!isRecord(parsed)) {
     return {
       ok: false,
-      error: 'The backup file must contain a JSON object.'
+      error: errors.notObject
     }
   }
 
   if (parsed.format !== BACKUP_FORMAT_ID) {
     return {
       ok: false,
-      error:
-        'This file is not a Money Manager backup. Export a full backup from Profile first.'
+      error: errors.wrongFormat
     }
   }
 
@@ -105,21 +114,24 @@ export function parseBackupJson(rawText: string): BackupParseResult {
   if (!Number.isInteger(version) || version <= 0) {
     return {
       ok: false,
-      error: 'The backup file has an invalid schema version.'
+      error: errors.invalidVersion
     }
   }
 
   if (version > BACKUP_SCHEMA_VERSION) {
     return {
       ok: false,
-      error: `This backup uses schema version ${version}, which is newer than this app supports (v${BACKUP_SCHEMA_VERSION}).`
+      error: interpolate(errors.newerVersion, {
+        version,
+        supported: BACKUP_SCHEMA_VERSION
+      })
     }
   }
 
   if (!isRecord(parsed.data)) {
     return {
       ok: false,
-      error: 'The backup file is missing its data section.'
+      error: errors.missingData
     }
   }
 
@@ -128,28 +140,28 @@ export function parseBackupJson(rawText: string): BackupParseResult {
   if (!isRecord(data.profile)) {
     return {
       ok: false,
-      error: 'The backup file is missing profile settings.'
+      error: errors.missingProfile
     }
   }
 
   if (!Array.isArray(data.accounts)) {
     return {
       ok: false,
-      error: 'The backup file is missing the accounts list.'
+      error: errors.missingAccounts
     }
   }
 
   if (!Array.isArray(data.categories)) {
     return {
       ok: false,
-      error: 'The backup file is missing the categories list.'
+      error: errors.missingCategories
     }
   }
 
   if (!isRecord(data.transactionsByAccount)) {
     return {
       ok: false,
-      error: 'The backup file is missing transactions data.'
+      error: errors.missingTransactions
     }
   }
 
@@ -162,7 +174,10 @@ export function parseBackupJson(rawText: string): BackupParseResult {
     profile: {
       name: profileName,
       icon: typeof data.profile.icon === 'string' ? data.profile.icon : 'cool',
-      showCents: data.profile.showCents === true
+      showCents: data.profile.showCents === true,
+      language: isValidLocale(data.profile.language)
+        ? data.profile.language
+        : DEFAULT_LOCALE
     },
     activeView: isDashboardView(data.activeView) ? data.activeView : 'activity',
     accounts: data.accounts as MoneyManagerBackupData['accounts'],

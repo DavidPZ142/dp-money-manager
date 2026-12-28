@@ -10,8 +10,10 @@
             <q-icon name="delete_outline" size="20px" />
           </span>
           <div>
-            <p class="eyebrow">Confirm deletion</p>
-            <h3 class="delete-account-dialog__title">Delete this account?</h3>
+            <p class="eyebrow">{{ t('deleteAccount.eyebrow') }}</p>
+            <h3 class="delete-account-dialog__title">
+              {{ t('deleteAccount.title') }}
+            </h3>
           </div>
         </div>
         <q-btn
@@ -20,7 +22,7 @@
           dense
           icon="close"
           v-close-popup
-          aria-label="Cancel deletion"
+          :aria-label="t('deleteAccount.cancelAria')"
         />
       </q-card-section>
 
@@ -43,13 +45,13 @@
       </q-card-section>
 
       <q-card-actions align="right" class="delete-account-dialog__actions">
-        <q-btn flat no-caps label="Cancel" v-close-popup />
+        <q-btn flat no-caps :label="t('common.cancel')" v-close-popup />
         <q-btn
           unelevated
           no-caps
           color="negative"
           icon="delete_outline"
-          label="Delete account"
+          :label="t('deleteAccount.confirm')"
           @click="emit('confirm')"
         />
       </q-card-actions>
@@ -60,6 +62,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { getCategoryIcon } from '@/constants/categoryIcons'
+import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import type { Account } from '@/types/transaction'
 import { formatCurrency } from '@/utils/format'
@@ -73,6 +76,7 @@ const emit = defineEmits<{
   confirm: []
 }>()
 
+const { t } = useI18n()
 const { getAccountBalance, getAccountTransactionCount } = useMoneyManager()
 
 const transactionCount = computed(() => {
@@ -83,21 +87,27 @@ const accountBalance = computed(() => {
   return props.account ? getAccountBalance(props.account.id) : 0
 })
 
+const transactionUnit = computed(() =>
+  transactionCount.value === 1
+    ? t('common.transactionSingular')
+    : t('common.transactionPlural')
+)
+
 const transactionLabel = computed(() => {
-  const count = transactionCount.value
-  return `${count} ${count === 1 ? 'transaction' : 'transactions'}`
+  return `${transactionCount.value} ${transactionUnit.value}`
 })
 
 const warning = computed(() => {
   const count = transactionCount.value
 
   if (count === 0) {
-    return 'This account has no transactions. Deleting it cannot be undone.'
+    return t('deleteAccount.warningEmpty')
   }
 
-  return `All ${count} ${
-    count === 1 ? 'transaction' : 'transactions'
-  } in this account will be permanently deleted. This action cannot be undone.`
+  return t('deleteAccount.warningWithTx', {
+    count,
+    unit: transactionUnit.value
+  })
 })
 
 function handleVisibility(isOpen: boolean) {

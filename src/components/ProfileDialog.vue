@@ -16,7 +16,7 @@
             v-html="selectedIconOption.svg"
           />
           <div>
-            <p class="eyebrow">Profile</p>
+            <p class="eyebrow">{{ t('profileDialog.eyebrow') }}</p>
             <h3 class="profile-dialog__title">{{ dialogTitle }}</h3>
           </div>
         </div>
@@ -26,7 +26,7 @@
           round
           dense
           icon="close"
-          aria-label="Close"
+          :aria-label="t('common.close')"
           @click="closeProfileDialog"
         />
       </q-card-section>
@@ -39,7 +39,7 @@
           v-model="nameDraft"
           class="field"
           outlined
-          label="Your name"
+          :label="t('profileDialog.nameLabel')"
           :maxlength="PROFILE_NAME_MAX_LENGTH"
           autocomplete="name"
           @keyup.enter="saveProfile"
@@ -47,15 +47,17 @@
 
         <div class="profile-dialog__avatar-section">
           <div class="profile-dialog__avatar-head">
-            <p class="eyebrow profile-dialog__avatar-label">Avatar</p>
+            <p class="eyebrow profile-dialog__avatar-label">
+              {{ t('profileDialog.avatarLabel') }}
+            </p>
             <span class="profile-dialog__avatar-name">
-              {{ selectedIconOption.label }}
+              {{ selectedIconLabel }}
             </span>
           </div>
           <div
             class="icon-picker profile-icon-picker"
             role="radiogroup"
-            aria-label="Profile avatar"
+            :aria-label="t('profileDialog.avatarAria')"
           >
             <button
               v-for="icon in PROFILE_ICONS"
@@ -63,7 +65,7 @@
               type="button"
               class="icon-picker__option profile-icon-picker__option"
               :class="{ 'is-selected': iconDraft === icon.id }"
-              :aria-label="icon.label"
+              :aria-label="profileIconLabel(icon.id, icon.label)"
               :aria-pressed="iconDraft === icon.id"
               @click="iconDraft = icon.id"
             >
@@ -76,53 +78,92 @@
           </div>
         </div>
 
-        <template v-if="!isOnboarding">
-          <hr class="profile-dialog__divider" />
+        <hr class="profile-dialog__divider" />
 
-          <div class="profile-dialog__settings">
-            <p class="eyebrow profile-dialog__settings-title">Settings</p>
+        <div class="profile-dialog__settings">
+          <p class="eyebrow profile-dialog__settings-title">
+            {{ t('profileDialog.settingsTitle') }}
+          </p>
 
-            <button
-              type="button"
-              role="switch"
-              class="setting-row"
-              :aria-checked="showCentsDraft"
-              @click="showCentsDraft = !showCentsDraft"
+          <div class="setting-row setting-row--static">
+            <span class="setting-row__icon" aria-hidden="true">
+              <q-icon name="translate" size="18px" />
+            </span>
+
+            <span class="setting-row__content">
+              <span class="setting-row__title">
+                {{ t('profileDialog.languageTitle') }}
+              </span>
+              <span class="setting-row__copy">
+                {{ t('profileDialog.languageCopy') }}
+              </span>
+            </span>
+
+            <div
+              class="language-switch"
+              role="radiogroup"
+              :aria-label="t('profileDialog.languageAria')"
             >
-              <span class="setting-row__icon" aria-hidden="true">
-                <q-icon name="payments" size="18px" />
-              </span>
-
-              <span class="setting-row__content">
-                <span class="setting-row__title-line">
-                  <span class="setting-row__title">Show cents</span>
-                  <span
-                    class="setting-row__preview"
-                    :class="{ 'setting-row__preview--active': showCentsDraft }"
-                  >
-                    {{ showCentsDraft ? '$12.34' : '$12' }}
-                  </span>
-                </span>
-                <span class="setting-row__copy">
-                  Display decimals in amounts and exports.
-                </span>
-              </span>
-
-              <span
-                class="setting-switch"
-                :class="{ 'setting-switch--on': showCentsDraft }"
-                aria-hidden="true"
+              <button
+                v-for="option in localeOptions"
+                :key="option.id"
+                type="button"
+                role="radio"
+                class="language-switch__option"
+                :class="{ 'is-selected': locale === option.id }"
+                :aria-checked="locale === option.id"
+                @click="setLocale(option.id)"
               >
-                <span class="setting-switch__thumb" />
-              </span>
-            </button>
+                {{ option.nativeLabel }}
+              </button>
+            </div>
           </div>
-        </template>
+
+          <button
+            v-if="!isOnboarding"
+            type="button"
+            role="switch"
+            class="setting-row"
+            :aria-checked="showCentsDraft"
+            @click="showCentsDraft = !showCentsDraft"
+          >
+            <span class="setting-row__icon" aria-hidden="true">
+              <q-icon name="payments" size="18px" />
+            </span>
+
+            <span class="setting-row__content">
+              <span class="setting-row__title-line">
+                <span class="setting-row__title">
+                  {{ t('profileDialog.showCentsTitle') }}
+                </span>
+                <span
+                  class="setting-row__preview"
+                  :class="{ 'setting-row__preview--active': showCentsDraft }"
+                >
+                  {{ showCentsPreview }}
+                </span>
+              </span>
+              <span class="setting-row__copy">
+                {{ t('profileDialog.showCentsCopy') }}
+              </span>
+            </span>
+
+            <span
+              class="setting-switch"
+              :class="{ 'setting-switch--on': showCentsDraft }"
+              aria-hidden="true"
+            >
+              <span class="setting-switch__thumb" />
+            </span>
+          </button>
+        </div>
 
         <hr class="profile-dialog__divider" />
 
         <div class="profile-dialog__backup">
-          <p class="eyebrow profile-dialog__settings-title">Data & backup</p>
+          <p class="eyebrow profile-dialog__settings-title">
+            {{ t('profileDialog.backupTitle') }}
+          </p>
 
           <div
             class="backup-actions"
@@ -140,9 +181,11 @@
                 <q-icon v-else name="file_download" size="18px" />
               </span>
               <span class="backup-action__content">
-                <span class="backup-action__title">Export data</span>
+                <span class="backup-action__title">
+                  {{ t('profileDialog.exportBackupTitle') }}
+                </span>
                 <span class="backup-action__copy">
-                  Download full JSON backup.
+                  {{ t('profileDialog.exportBackupCopy') }}
                 </span>
               </span>
             </button>
@@ -160,10 +203,14 @@
               </span>
               <span class="backup-action__content">
                 <span class="backup-action__title">
-                  {{ isOnboarding ? 'Restore from backup' : 'Import data' }}
+                  {{
+                    isOnboarding
+                      ? t('profileDialog.restoreFromBackupTitle')
+                      : t('profileDialog.importBackupTitle')
+                  }}
                 </span>
                 <span class="backup-action__copy">
-                  Load a saved backup file.
+                  {{ t('profileDialog.importBackupCopy') }}
                 </span>
               </span>
             </button>
@@ -181,41 +228,28 @@
             v-if="pendingImport"
             class="backup-confirm"
             role="region"
-            aria-label="Confirm backup restore"
+            :aria-label="t('profileDialog.confirmRestoreAria')"
           >
             <div class="backup-confirm__head">
               <q-icon name="warning_amber" size="18px" />
-              <span>Restore "{{ pendingImport.summary.profileName }}"?</span>
+              <span>{{
+                t('profileDialog.confirmRestoreTitle', {
+                  name: pendingImport.summary.profileName
+                })
+              }}</span>
             </div>
             <p class="backup-confirm__meta">
-              {{ pendingImport.summary.accountCount }}
-              {{
-                pendingImport.summary.accountCount === 1
-                  ? 'account'
-                  : 'accounts'
-              }}
-              · {{ pendingImport.summary.categoryCount }}
-              {{
-                pendingImport.summary.categoryCount === 1
-                  ? 'category'
-                  : 'categories'
-              }}
-              · {{ pendingImport.summary.transactionCount }}
-              {{
-                pendingImport.summary.transactionCount === 1
-                  ? 'transaction'
-                  : 'transactions'
-              }}
+              {{ pendingImportSummaryMeta }}
             </p>
             <p class="backup-confirm__warning">
-              This will replace all current local data on this device.
+              {{ t('profileDialog.confirmRestoreWarning') }}
             </p>
             <div class="backup-confirm__actions">
               <q-btn
                 flat
                 dense
                 no-caps
-                label="Cancel"
+                :label="t('common.cancel')"
                 @click="cancelPendingImport"
               />
               <q-btn
@@ -223,7 +257,7 @@
                 dense
                 no-caps
                 color="primary"
-                label="Restore backup"
+                :label="t('profileDialog.confirmRestoreAction')"
                 @click="confirmPendingImport"
               />
             </div>
@@ -253,7 +287,7 @@
           v-if="!isOnboarding"
           flat
           no-caps
-          label="Cancel"
+          :label="t('common.cancel')"
           @click="closeProfileDialog"
         />
         <q-btn
@@ -278,6 +312,7 @@ import {
   getProfileIcon
 } from '@/constants/profileIcons'
 import { useActiveView } from '@/composables/useActiveView'
+import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import {
   PROFILE_NAME_MAX_LENGTH,
@@ -301,6 +336,8 @@ interface BackupFeedback {
   type: 'success' | 'error'
   message: string
 }
+
+const { locale, localeOptions, t, profileIconLabel, setLocale } = useI18n()
 
 const {
   profile,
@@ -337,21 +374,50 @@ const pendingImport = ref<PendingImport | null>(null)
 const backupFeedback = ref<BackupFeedback | null>(null)
 
 const selectedIconOption = computed(() => getProfileIcon(iconDraft.value))
+const selectedIconLabel = computed(() =>
+  profileIconLabel(selectedIconOption.value.id, selectedIconOption.value.label)
+)
 
 const isOnboarding = computed(
   () => !hasProfile.value || profileDialogMode.value === 'onboarding'
 )
 const dialogTitle = computed(() =>
-  isOnboarding.value ? 'Welcome to Money Manager' : 'Edit profile'
+  isOnboarding.value
+    ? t('profileDialog.titleOnboarding')
+    : t('profileDialog.titleEdit')
 )
 const dialogCopy = computed(() =>
   isOnboarding.value
-    ? 'Enter your name and pick an avatar to get started. The app stays locked until your profile has a name.'
-    : 'Update the name and avatar shown in the header badge.'
+    ? t('profileDialog.copyOnboarding')
+    : t('profileDialog.copyEdit')
 )
 const submitLabel = computed(() =>
-  isOnboarding.value ? 'Get started' : 'Save changes'
+  isOnboarding.value ? t('profileDialog.getStarted') : t('common.saveChanges')
 )
+
+const showCentsPreview = computed(() => {
+  if (!showCentsDraft.value) return '$12'
+  return locale.value === 'es' ? '$12,34' : '$12.34'
+})
+
+const pendingImportSummaryMeta = computed(() => {
+  if (!pendingImport.value) return ''
+  const { accountCount, categoryCount, transactionCount } =
+    pendingImport.value.summary
+
+  const accountUnit =
+    accountCount === 1 ? t('common.accountSingular') : t('common.accountPlural')
+  const categoryUnit =
+    categoryCount === 1
+      ? t('common.categorySingular')
+      : t('common.categoryPlural')
+  const txUnit =
+    transactionCount === 1
+      ? t('common.transactionSingular')
+      : t('common.transactionPlural')
+
+  return `${accountCount} ${accountUnit} · ${categoryCount} ${categoryUnit} · ${transactionCount} ${txUnit}`
+})
 
 watch(
   () => isProfileDialogOpen.value,
@@ -423,13 +489,15 @@ async function handleExportBackup() {
     await downloadExport(serializeBackup(payload), filename, 'json')
     backupFeedback.value = {
       type: 'success',
-      message: `Backup saved as ${filename}.`
+      message: t('profileDialog.backupSaved', { filename })
     }
   } catch (error) {
     backupFeedback.value = {
       type: 'error',
       message:
-        error instanceof Error ? error.message : 'Could not export backup.'
+        error instanceof Error
+          ? error.message
+          : t('profileDialog.backupExportError')
     }
   } finally {
     isExportingBackup.value = false
@@ -470,7 +538,7 @@ async function handleBackupFileSelected(event: Event) {
   } catch {
     backupFeedback.value = {
       type: 'error',
-      message: 'Could not read the selected file.'
+      message: t('profileDialog.backupReadError')
     }
   } finally {
     if (target) target.value = ''
@@ -508,7 +576,7 @@ function confirmPendingImport() {
 
   backupFeedback.value = {
     type: 'success',
-    message: 'Backup restored successfully.'
+    message: t('profileDialog.backupRestored')
   }
 }
 </script>

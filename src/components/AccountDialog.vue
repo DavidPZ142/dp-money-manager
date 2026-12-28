@@ -3,10 +3,17 @@
     <q-card class="account-dialog">
       <q-card-section class="account-dialog__head">
         <div>
-          <p class="eyebrow">Accounts</p>
+          <p class="eyebrow">{{ t('common.accounts') }}</p>
           <h3 class="account-dialog__title">{{ dialogTitle }}</h3>
         </div>
-        <q-btn flat round dense icon="close" v-close-popup aria-label="Close" />
+        <q-btn
+          flat
+          round
+          dense
+          icon="close"
+          v-close-popup
+          :aria-label="t('common.close')"
+        />
       </q-card-section>
 
       <q-card-section class="account-dialog__body">
@@ -14,22 +21,26 @@
           v-model="accountName"
           class="field"
           outlined
-          label="Account name"
+          :label="t('accounts.accountName')"
           :maxlength="ACCOUNT_NAME_MAX_LENGTH"
           autocomplete="off"
           @keyup.enter="saveAccount"
         />
 
         <div>
-          <p class="account-dialog__label">Icon</p>
-          <div class="icon-picker" role="radiogroup" aria-label="Account icon">
+          <p class="account-dialog__label">{{ t('accounts.icon') }}</p>
+          <div
+            class="icon-picker"
+            role="radiogroup"
+            :aria-label="t('accounts.iconAria')"
+          >
             <button
               v-for="icon in CATEGORY_ICONS"
               :key="icon.id"
               type="button"
               class="icon-picker__option"
               :class="{ 'is-selected': accountIcon === icon.id }"
-              :aria-label="icon.label"
+              :aria-label="categoryIconLabel(icon.id, icon.label)"
               :aria-pressed="accountIcon === icon.id"
               @click="accountIcon = icon.id"
             >
@@ -48,7 +59,7 @@
       </q-card-section>
 
       <q-card-actions align="right" class="account-dialog__actions">
-        <q-btn flat no-caps label="Cancel" v-close-popup />
+        <q-btn flat no-caps :label="t('common.cancel')" v-close-popup />
         <q-btn
           unelevated
           no-caps
@@ -70,7 +81,10 @@ import {
 } from '@/constants/accounts'
 import { CATEGORY_ICONS } from '@/constants/categoryIcons'
 import { useAccountDialog } from '@/composables/useAccountDialog'
+import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
+
+const { t, categoryIconLabel } = useI18n()
 
 const {
   isAccountDialogOpen,
@@ -87,10 +101,10 @@ const accountError = ref('')
 
 const isEditing = computed(() => accountDialogMode.value === 'edit')
 const dialogTitle = computed(() =>
-  isEditing.value ? 'Edit account' : 'New account'
+  isEditing.value ? t('accounts.editAccount') : t('accounts.newAccount')
 )
 const submitLabel = computed(() =>
-  isEditing.value ? 'Save changes' : 'Save account'
+  isEditing.value ? t('common.saveChanges') : t('accounts.saveAccount')
 )
 
 watch(
@@ -116,7 +130,7 @@ function saveAccount() {
   const targetId = isEditing.value ? accountDialogTargetId.value : null
 
   if (hasAccount(name, targetId ?? undefined)) {
-    accountError.value = 'An account with this name already exists.'
+    accountError.value = t('accounts.duplicateError')
     return
   }
 
@@ -126,7 +140,7 @@ function saveAccount() {
     : Boolean(addAccount(name, accountIcon.value))
 
   if (!saved) {
-    accountError.value = 'Could not save the account.'
+    accountError.value = t('accounts.saveError')
     return
   }
 

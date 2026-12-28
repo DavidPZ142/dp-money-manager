@@ -7,20 +7,27 @@
             <q-icon name="file_download" size="20px" />
           </span>
           <div>
-            <p class="eyebrow">Data export</p>
-            <h3 class="export-dialog__title">Export transactions</h3>
+            <p class="eyebrow">{{ t('exportDialog.eyebrow') }}</p>
+            <h3 class="export-dialog__title">{{ t('exportDialog.title') }}</h3>
           </div>
         </div>
-        <q-btn flat round dense icon="close" v-close-popup aria-label="Close" />
+        <q-btn
+          flat
+          round
+          dense
+          icon="close"
+          v-close-popup
+          :aria-label="t('common.close')"
+        />
       </q-card-section>
 
       <q-card-section class="export-dialog__body">
         <div>
-          <p class="export-dialog__label">Format</p>
+          <p class="export-dialog__label">{{ t('exportDialog.format') }}</p>
           <div
             class="export-format"
             role="radiogroup"
-            aria-label="Export format"
+            :aria-label="t('exportDialog.formatAria')"
           >
             <button
               v-for="option in formatOptions"
@@ -50,8 +57,12 @@
         </div>
 
         <div>
-          <p class="export-dialog__label">Accounts</p>
-          <div class="export-scope" role="radiogroup" aria-label="Export scope">
+          <p class="export-dialog__label">{{ t('exportDialog.accounts') }}</p>
+          <div
+            class="export-scope"
+            role="radiogroup"
+            :aria-label="t('exportDialog.scopeAria')"
+          >
             <button
               type="button"
               role="radio"
@@ -68,9 +79,11 @@
                 />
               </span>
               <span class="export-option__body">
-                <span class="export-option__title">This account</span>
+                <span class="export-option__title">
+                  {{ t('exportDialog.thisAccount') }}
+                </span>
                 <span class="export-option__caption">{{
-                  currentAccount?.name ?? 'Active account'
+                  currentAccount?.name ?? t('common.activeAccount')
                 }}</span>
               </span>
               <q-icon
@@ -93,10 +106,14 @@
                 <q-icon name="layers" size="18px" />
               </span>
               <span class="export-option__body">
-                <span class="export-option__title">All accounts</span>
-                <span class="export-option__caption"
-                  >{{ accounts.length }} accounts</span
-                >
+                <span class="export-option__title">
+                  {{ t('exportDialog.allAccounts') }}
+                </span>
+                <span class="export-option__caption">{{
+                  t('exportDialog.allAccountsCaption', {
+                    count: accounts.length
+                  })
+                }}</span>
               </span>
               <q-icon
                 name="check_circle"
@@ -109,7 +126,7 @@
         </div>
 
         <div>
-          <p class="export-dialog__label">Date range</p>
+          <p class="export-dialog__label">{{ t('exportDialog.dateRange') }}</p>
           <div class="export-presets">
             <button
               v-for="preset in presetOptions"
@@ -130,7 +147,7 @@
               class="field date-field"
               outlined
               readonly
-              label="Start date"
+              :label="t('exportDialog.startDate')"
             >
               <template #append>
                 <q-icon name="event" class="date-field__icon" />
@@ -151,7 +168,7 @@
                   <div class="row items-center justify-end q-gutter-sm">
                     <q-btn
                       v-close-popup
-                      label="Done"
+                      :label="t('common.done')"
                       color="primary"
                       flat
                       no-caps
@@ -166,7 +183,7 @@
               class="field date-field"
               outlined
               readonly
-              label="End date"
+              :label="t('exportDialog.endDate')"
             >
               <template #append>
                 <q-icon name="event" class="date-field__icon" />
@@ -187,7 +204,7 @@
                   <div class="row items-center justify-end q-gutter-sm">
                     <q-btn
                       v-close-popup
-                      label="Done"
+                      :label="t('common.done')"
                       color="primary"
                       flat
                       no-caps
@@ -212,20 +229,25 @@
               <span class="export-summary__accounts">{{ accountsLabel }}</span>
             </div>
             <div class="export-summary__totals">
-              <span class="is-income"
-                >Income {{ formatCurrency(summaryIncome) }}</span
-              >
-              <span class="is-expense"
-                >Expenses {{ formatCurrency(summaryExpense) }}</span
-              >
+              <span class="is-income">{{
+                t('exportDialog.summaryIncome', {
+                  amount: formatCurrency(summaryIncome)
+                })
+              }}</span>
+              <span class="is-expense">{{
+                t('exportDialog.summaryExpenses', {
+                  amount: formatCurrency(summaryExpense)
+                })
+              }}</span>
             </div>
             <p class="export-summary__filename">
-              Downloads as <strong>{{ filename }}</strong>
+              {{ t('exportDialog.downloadsAs') }}
+              <strong>{{ filename }}</strong>
             </p>
           </template>
 
           <p v-else class="export-summary__empty">
-            No transactions in this range for the selected scope.
+            {{ t('exportDialog.emptyRange') }}
           </p>
         </div>
 
@@ -242,14 +264,16 @@
             aria-hidden="true"
           />
           <div class="export-error__body">
-            <p class="export-error__title">Export failed</p>
+            <p class="export-error__title">
+              {{ t('exportDialog.exportFailed') }}
+            </p>
             <p class="export-error__message">{{ errorMessage }}</p>
           </div>
         </div>
       </q-card-section>
 
       <q-card-actions align="right" class="export-dialog__actions">
-        <q-btn flat no-caps label="Cancel" v-close-popup />
+        <q-btn flat no-caps :label="t('common.cancel')" v-close-popup />
         <q-btn
           unelevated
           no-caps
@@ -269,6 +293,7 @@
 import { computed, ref, watch } from 'vue'
 import { getCategoryIcon } from '@/constants/categoryIcons'
 import { useExportDialog } from '@/composables/useExportDialog'
+import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import { useUserProfile } from '@/composables/useUserProfile'
 import type { ExportFormat, ExportPreset, ExportScope } from '@/types/export'
@@ -288,6 +313,8 @@ import {
 } from '@/utils/date'
 import { formatCurrency } from '@/utils/format'
 
+const { t } = useI18n()
+
 const {
   isExportDialogOpen,
   exportDialogFormat: format,
@@ -302,28 +329,37 @@ const {
 } = useMoneyManager()
 const { showCents } = useUserProfile()
 
-const formatOptions: Array<{
-  id: ExportFormat
-  label: string
-  caption: string
-  icon: string
-}> = [
+const formatOptions = computed<
+  Array<{
+    id: ExportFormat
+    label: string
+    caption: string
+    icon: string
+  }>
+>(() => [
   {
     id: 'csv',
     label: 'CSV',
-    caption: 'Spreadsheet-friendly',
+    caption: t('exportDialog.csvCaption'),
     icon: 'table_chart'
   },
-  { id: 'json', label: 'JSON', caption: 'Structured data', icon: 'code' }
-]
+  {
+    id: 'json',
+    label: 'JSON',
+    caption: t('exportDialog.jsonCaption'),
+    icon: 'code'
+  }
+])
 
-const presetOptions: Array<{ id: ExportPreset; label: string }> = [
-  { id: 'this-month', label: 'This month' },
-  { id: 'last-month', label: 'Last month' },
-  { id: 'last-3-months', label: 'Last 3 months' },
-  { id: 'this-year', label: 'This year' },
-  { id: 'all-time', label: 'All time' }
-]
+const presetOptions = computed<Array<{ id: ExportPreset; label: string }>>(
+  () => [
+    { id: 'this-month', label: t('exportDialog.presetThisMonth') },
+    { id: 'last-month', label: t('exportDialog.presetLastMonth') },
+    { id: 'last-3-months', label: t('exportDialog.presetLast3Months') },
+    { id: 'this-year', label: t('exportDialog.presetThisYear') },
+    { id: 'all-time', label: t('exportDialog.presetAllTime') }
+  ]
+)
 
 const initialRange = monthBoundsISO(currentMonthKey())
 
@@ -369,14 +405,22 @@ const includedAccounts = computed(() => {
 
 const accountsLabel = computed(() => {
   if (scope.value === 'all') {
-    return `${includedAccounts.value} of ${accounts.value.length} accounts`
+    return t('exportDialog.accountsOfTotal', {
+      included: includedAccounts.value,
+      total: accounts.value.length
+    })
   }
 
-  return currentAccount.value?.name ?? 'Active account'
+  return currentAccount.value?.name ?? t('common.activeAccount')
 })
 
 const transactionCountLabel = computed(() => {
-  return `${rows.value.length} transaction${rows.value.length === 1 ? '' : 's'}`
+  const count = rows.value.length
+  const unit =
+    count === 1
+      ? t('common.transactionSingular')
+      : t('common.transactionPlural')
+  return `${count} ${unit}`
 })
 
 const currentAccountIcon = computed(() => {
@@ -396,7 +440,9 @@ const filename = computed(() => {
 const canExport = computed(() => rows.value.length > 0)
 
 const exportLabel = computed(() => {
-  return `Export ${format.value === 'csv' ? 'CSV' : 'JSON'}`
+  return t('exportDialog.exportAction', {
+    format: format.value === 'csv' ? 'CSV' : 'JSON'
+  })
 })
 
 function scopeEntries() {

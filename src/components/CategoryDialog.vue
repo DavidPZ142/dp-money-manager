@@ -3,10 +3,17 @@
     <q-card class="category-dialog">
       <q-card-section class="category-dialog__head">
         <div>
-          <p class="eyebrow">Categories</p>
+          <p class="eyebrow">{{ t('categoryDialog.eyebrow') }}</p>
           <h3 class="category-dialog__title">{{ dialogTitle }}</h3>
         </div>
-        <q-btn flat round dense icon="close" v-close-popup aria-label="Close" />
+        <q-btn
+          flat
+          round
+          dense
+          icon="close"
+          v-close-popup
+          :aria-label="t('common.close')"
+        />
       </q-card-section>
 
       <q-card-section class="category-dialog__body">
@@ -14,7 +21,7 @@
           v-if="!isEditing"
           class="type-switch type-switch--compact"
           role="group"
-          aria-label="Category type"
+          :aria-label="t('categoryDialog.typeAria')"
         >
           <button
             type="button"
@@ -27,7 +34,7 @@
             @click="categoryDialogType = 'income'"
           >
             <q-icon name="south_west" size="16px" />
-            Income
+            {{ t('common.income') }}
           </button>
 
           <button
@@ -41,7 +48,7 @@
             @click="categoryDialogType = 'expense'"
           >
             <q-icon name="north_east" size="16px" />
-            Expense
+            {{ t('common.expense') }}
           </button>
         </div>
 
@@ -58,7 +65,11 @@
               "
               size="14px"
             />
-            {{ categoryDialogType === 'income' ? 'Income' : 'Expense' }}
+            {{
+              categoryDialogType === 'income'
+                ? t('common.income')
+                : t('common.expense')
+            }}
           </span>
         </div>
 
@@ -66,7 +77,7 @@
           v-model="categoryName"
           class="field"
           outlined
-          label="Category name"
+          :label="t('categoryDialog.name')"
           maxlength="24"
           autocomplete="off"
           @update:model-value="categoryError = ''"
@@ -74,15 +85,19 @@
         />
 
         <div>
-          <p class="category-dialog__label">Icon</p>
-          <div class="icon-picker" role="radiogroup" aria-label="Category icon">
+          <p class="category-dialog__label">{{ t('categoryDialog.icon') }}</p>
+          <div
+            class="icon-picker"
+            role="radiogroup"
+            :aria-label="t('categoryDialog.iconAria')"
+          >
             <button
               v-for="icon in CATEGORY_ICONS"
               :key="icon.id"
               type="button"
               class="icon-picker__option"
               :class="{ 'is-selected': categoryIcon === icon.id }"
-              :aria-label="icon.label"
+              :aria-label="categoryIconLabel(icon.id, icon.label)"
               :aria-pressed="categoryIcon === icon.id"
               @click="categoryIcon = icon.id"
             >
@@ -104,7 +119,7 @@
       </q-card-section>
 
       <q-card-actions align="right" class="category-dialog__actions">
-        <q-btn flat no-caps label="Cancel" v-close-popup />
+        <q-btn flat no-caps :label="t('common.cancel')" v-close-popup />
         <q-btn
           unelevated
           no-caps
@@ -122,8 +137,11 @@
 import { computed, ref, watch } from 'vue'
 import { CATEGORY_ICONS } from '@/constants/categoryIcons'
 import { useCategoryDialog } from '@/composables/useCategoryDialog'
+import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import { useTransactionDialog } from '@/composables/useTransactionDialog'
+
+const { t, categoryIconLabel } = useI18n()
 
 const {
   isCategoryDialogOpen,
@@ -142,10 +160,10 @@ const categoryError = ref('')
 
 const isEditing = computed(() => categoryDialogMode.value === 'edit')
 const dialogTitle = computed(() =>
-  isEditing.value ? 'Edit category' : 'Add category'
+  isEditing.value ? t('categoryDialog.titleEdit') : t('categoryDialog.titleNew')
 )
 const submitLabel = computed(() =>
-  isEditing.value ? 'Save changes' : 'Save category'
+  isEditing.value ? t('common.saveChanges') : t('categoryDialog.saveCategory')
 )
 
 const targetCategory = computed(() => {
@@ -207,7 +225,7 @@ function saveCategory() {
   const targetId = isEditing.value ? categoryDialogTargetId.value : null
 
   if (hasCategory(name, categoryDialogType.value, targetId ?? undefined)) {
-    categoryError.value = 'This category already exists for the selected type.'
+    categoryError.value = t('categoryDialog.duplicateError')
     return
   }
 
@@ -220,7 +238,7 @@ function saveCategory() {
       })
 
     if (!saved) {
-      categoryError.value = 'Could not update the category.'
+      categoryError.value = t('categoryDialog.updateError')
       return
     }
 
@@ -234,7 +252,7 @@ function saveCategory() {
     categoryIcon.value
   )
   if (!created) {
-    categoryError.value = 'Could not create the category.'
+    categoryError.value = t('categoryDialog.createError')
     return
   }
 

@@ -2,19 +2,23 @@
   <section class="panel panel--chart">
     <div class="panel__head">
       <div>
-        <p class="eyebrow">Daily</p>
-        <h2 class="panel__title">Daily spending</h2>
+        <p class="eyebrow">{{ t('daily.eyebrow') }}</p>
+        <h2 class="panel__title">{{ t('daily.title') }}</h2>
         <p class="panel__subtitle">
-          {{ monthLabel }} ·
-          {{ spendingDays }}
-          {{ spendingDays === 1 ? 'day' : 'days' }} with spending
+          {{
+            t('daily.subtitle', {
+              month: monthLabel,
+              count: spendingDays,
+              unit: dayUnit
+            })
+          }}
         </p>
       </div>
 
       <div class="daily-legend" aria-hidden="true">
         <span class="daily-legend__item">
           <span class="daily-legend__dot" />
-          Expenses
+          {{ t('daily.legendExpenses') }}
         </span>
       </div>
     </div>
@@ -22,19 +26,21 @@
     <template v-if="hasData">
       <div class="daily-summary">
         <div class="daily-summary__item">
-          <span class="daily-summary__label">Total spent</span>
+          <span class="daily-summary__label">{{ t('daily.totalSpent') }}</span>
           <span class="daily-summary__value">{{ formatCurrency(total) }}</span>
         </div>
 
         <div class="daily-summary__item">
-          <span class="daily-summary__label">Daily average</span>
+          <span class="daily-summary__label">{{
+            t('daily.dailyAverage')
+          }}</span>
           <span class="daily-summary__value">{{
             formatCurrency(dailyAverage)
           }}</span>
         </div>
 
         <div class="daily-summary__item">
-          <span class="daily-summary__label">Peak day</span>
+          <span class="daily-summary__label">{{ t('daily.peakDay') }}</span>
           <span class="daily-summary__value">{{
             peakPoint ? formatCurrency(peakPoint.expense) : formatCurrency(0)
           }}</span>
@@ -201,9 +207,11 @@
 
     <div v-else class="empty-state">
       <q-icon name="show_chart" size="28px" />
-      <p class="empty-state__title">No spending in {{ monthLabel }}</p>
+      <p class="empty-state__title">
+        {{ t('daily.emptyTitle', { month: monthLabel }) }}
+      </p>
       <p class="empty-state__text">
-        Add an expense to see the daily spending curve.
+        {{ t('daily.emptyText') }}
       </p>
     </div>
   </section>
@@ -212,6 +220,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { DailySpendingPoint } from '@/types/charts'
+import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import { isoToEpoch } from '@/utils/date'
 import {
@@ -252,6 +261,7 @@ const props = defineProps<{
   monthKey: string
 }>()
 
+const { t } = useI18n()
 const { getDailySpending, getMonthTotals } = useMoneyManager()
 
 const svgRef = ref<SVGSVGElement | null>(null)
@@ -272,6 +282,10 @@ const dailyAverage = computed(() => {
 const spendingDays = computed(() => {
   return points.value.filter(point => point.expense > 0).length
 })
+
+const dayUnit = computed(() =>
+  spendingDays.value === 1 ? t('common.daySingular') : t('common.dayPlural')
+)
 
 const peakPoint = computed(() => {
   let peak: DailySpendingPoint | null = null
@@ -486,16 +500,25 @@ const statusLabel = computed(() => {
   const point = selectedPoint.value
   if (!point) return ''
 
-  return `${formatDayLabel(point.date)}: ${formatCurrency(point.expense)} spent`
+  return t('daily.statusLabel', {
+    date: formatDayLabel(point.date),
+    amount: formatCurrency(point.expense)
+  })
 })
 
 const chartLabel = computed(() => {
   const peak = peakPoint.value
-  const base = `Daily spending curve for ${monthLabel.value}. Total ${formatCurrency(total.value)}.`
+  const base = t('daily.chartLabelBase', {
+    month: monthLabel.value,
+    total: formatCurrency(total.value)
+  })
 
   if (!peak) return base
 
-  return `${base} Peak ${formatCurrency(peak.expense)} on ${formatDayLabel(peak.date)}. Use the left and right arrow keys to inspect each day.`
+  return `${base} ${t('daily.chartLabelPeak', {
+    peak: formatCurrency(peak.expense),
+    date: formatDayLabel(peak.date)
+  })}`
 })
 
 function handlePointer(event: PointerEvent) {

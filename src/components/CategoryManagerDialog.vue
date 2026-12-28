@@ -3,18 +3,29 @@
     <q-card class="category-manager">
       <q-card-section class="category-manager__head">
         <div>
-          <p class="eyebrow">Categories</p>
-          <h3 class="category-manager__title">Manage categories</h3>
-          <p class="category-manager__subtitle"> Shared across all accounts </p>
+          <p class="eyebrow">{{ t('categoryManager.eyebrow') }}</p>
+          <h3 class="category-manager__title">
+            {{ t('categoryManager.title') }}
+          </h3>
+          <p class="category-manager__subtitle">
+            {{ t('categoryManager.subtitle') }}
+          </p>
         </div>
-        <q-btn flat round dense icon="close" v-close-popup aria-label="Close" />
+        <q-btn
+          flat
+          round
+          dense
+          icon="close"
+          v-close-popup
+          :aria-label="t('common.close')"
+        />
       </q-card-section>
 
       <q-card-section class="category-manager__controls">
         <div
           class="type-switch type-switch--compact"
           role="group"
-          aria-label="Filter categories by type"
+          :aria-label="t('categoryManager.filterAria')"
         >
           <button
             type="button"
@@ -27,7 +38,7 @@
             @click="categoryManagerType = 'income'"
           >
             <q-icon name="south_west" size="16px" />
-            Income ({{ incomeCount }})
+            {{ t('categoryManager.incomeTab', { count: incomeCount }) }}
           </button>
 
           <button
@@ -41,7 +52,7 @@
             @click="categoryManagerType = 'expense'"
           >
             <q-icon name="north_east" size="16px" />
-            Expense ({{ expenseCount }})
+            {{ t('categoryManager.expenseTab', { count: expenseCount }) }}
           </button>
         </div>
       </q-card-section>
@@ -75,7 +86,9 @@
                 icon="edit"
                 size="sm"
                 class="category-manager__action"
-                :aria-label="`Edit ${category.name}`"
+                :aria-label="
+                  t('categoryManager.editAria', { name: category.name })
+                "
                 @click="handleEdit(category.id, category.type)"
               />
               <q-btn
@@ -86,7 +99,9 @@
                 icon="delete_outline"
                 size="sm"
                 class="category-manager__action category-manager__action--delete"
-                :aria-label="`Delete ${category.name}`"
+                :aria-label="
+                  t('categoryManager.deleteAria', { name: category.name })
+                "
                 @click="categoryToDelete = category"
               />
             </div>
@@ -94,18 +109,18 @@
         </ul>
 
         <p v-else class="category-manager__empty">
-          No categories for this type yet.
+          {{ t('categoryManager.empty') }}
         </p>
       </q-card-section>
 
       <q-card-actions align="between" class="category-manager__actions">
-        <q-btn flat no-caps label="Close" v-close-popup />
+        <q-btn flat no-caps :label="t('common.close')" v-close-popup />
         <q-btn
           unelevated
           no-caps
           color="primary"
           icon="add"
-          label="New category"
+          :label="t('categoryManager.newCategory')"
           @click="handleCreate"
         />
       </q-card-actions>
@@ -124,9 +139,12 @@ import { computed, ref } from 'vue'
 import DeleteCategoryDialog from '@/components/DeleteCategoryDialog.vue'
 import { getCategoryIcon } from '@/constants/categoryIcons'
 import { useCategoryDialog } from '@/composables/useCategoryDialog'
+import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import { useTransactionDialog } from '@/composables/useTransactionDialog'
 import type { Category, TransactionType } from '@/types/transaction'
+
+const { t } = useI18n()
 
 const {
   isCategoryManagerOpen,
@@ -156,8 +174,12 @@ const categoryRows = computed(() =>
 )
 
 function formatUsage(count: number) {
-  if (count === 0) return 'Unused'
-  return count === 1 ? '1 transaction' : `${count} transactions`
+  if (count === 0) return t('common.unused')
+  const unit =
+    count === 1
+      ? t('common.transactionSingular')
+      : t('common.transactionPlural')
+  return t('categoryManager.usageCount', { count, unit })
 }
 
 function handleCreate() {

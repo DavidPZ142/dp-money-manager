@@ -2,19 +2,21 @@
   <section class="panel panel--chart">
     <div class="panel__head">
       <div>
-        <p class="eyebrow">Trend</p>
-        <h2 class="panel__title">6-month comparison</h2>
-        <p class="panel__subtitle">Last 6 months · {{ periodLabel }}</p>
+        <p class="eyebrow">{{ t('trend.eyebrow') }}</p>
+        <h2 class="panel__title">{{ t('trend.title') }}</h2>
+        <p class="panel__subtitle">
+          {{ t('trend.subtitle', { period: periodLabel }) }}
+        </p>
       </div>
 
       <div class="trend-legend" aria-hidden="true">
         <span class="trend-legend__item">
           <span class="trend-legend__dot is-income" />
-          Income
+          {{ t('common.income') }}
         </span>
         <span class="trend-legend__item">
           <span class="trend-legend__dot is-expense" />
-          Expenses
+          {{ t('common.expenses') }}
         </span>
       </div>
     </div>
@@ -23,7 +25,7 @@
       v-if="hasData"
       class="trend-chart"
       role="group"
-      :aria-label="`Income and expenses from ${periodLabel}`"
+      :aria-label="t('trend.chartAria', { period: periodLabel })"
       :style="{
         gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))`
       }"
@@ -41,14 +43,23 @@
             :style="{ height: `${barHeight(point.income)}%` }"
             tabindex="0"
             role="img"
-            :aria-label="`Income ${formatCurrency(point.income)} in ${formatMonthLabel(point.monthKey)}`"
+            :aria-label="
+              t('trend.barIncomeAria', {
+                amount: formatCurrency(point.income),
+                month: formatMonthLabel(point.monthKey)
+              })
+            "
           >
             <q-tooltip
               anchor="top middle"
               self="bottom middle"
               :offset="[0, 8]"
             >
-              Income · {{ formatCurrency(point.income) }}
+              {{
+                t('trend.tooltipIncome', {
+                  amount: formatCurrency(point.income)
+                })
+              }}
             </q-tooltip>
           </div>
 
@@ -58,14 +69,23 @@
             :style="{ height: `${barHeight(point.expense)}%` }"
             tabindex="0"
             role="img"
-            :aria-label="`Expenses ${formatCurrency(point.expense)} in ${formatMonthLabel(point.monthKey)}`"
+            :aria-label="
+              t('trend.barExpenseAria', {
+                amount: formatCurrency(point.expense),
+                month: formatMonthLabel(point.monthKey)
+              })
+            "
           >
             <q-tooltip
               anchor="top middle"
               self="bottom middle"
               :offset="[0, 8]"
             >
-              Expenses · {{ formatCurrency(point.expense) }}
+              {{
+                t('trend.tooltipExpense', {
+                  amount: formatCurrency(point.expense)
+                })
+              }}
             </q-tooltip>
           </div>
         </div>
@@ -78,9 +98,9 @@
 
     <div v-else class="empty-state">
       <q-icon name="bar_chart" size="28px" />
-      <p class="empty-state__title">No activity in these months</p>
+      <p class="empty-state__title">{{ t('trend.emptyTitle') }}</p>
       <p class="empty-state__text">
-        Add transactions to compare income and expenses.
+        {{ t('trend.emptyText') }}
       </p>
     </div>
   </section>
@@ -88,6 +108,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import {
   formatCurrency,
@@ -101,6 +122,7 @@ const props = defineProps<{
   monthKey: string
 }>()
 
+const { t } = useI18n()
 const { getMonthlyTrend } = useMoneyManager()
 
 const points = computed(() => getMonthlyTrend(props.monthKey, TREND_MONTHS))

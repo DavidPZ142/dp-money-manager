@@ -1,12 +1,19 @@
 # Money Manager - Project guide for agents
 
 > Last updated: 2026-12-28
-> Status: functional local-first base, verified, with browser/device persistence,
-> multiple accounts, full JSON backup/restore from Profile, transaction export
-> (CSV/JSON), and four dashboard views (activity list, category spending donut,
-> daily spending curve, six-month trend chart).
+> Status: functional local-first base, verified, with full English/Spanish i18n,
+> browser/device persistence, multiple accounts, full JSON backup/restore from
+> Profile, transaction export (CSV/JSON), and four dashboard views (activity
+> list, category spending donut, daily spending curve, six-month trend chart).
 > Maintenance: whenever code, configuration, UI, behavior, or scope changes,
 > update this document in the same change.
+> Internationalization rule: every new UI text, label, placeholder, tooltip,
+> `aria-label`, validation message, error message, or feature MUST be added in
+> **both English (`src/i18n/en.ts`) and Spanish (`src/i18n/es.ts`)**. Never
+> hardcode user-facing copy in components, pages, or utilities. Always read
+> strings through `useI18n()` (or `MESSAGES[language.value]` inside plain
+> utilities) and keep `en.ts` and `es.ts` in strict key parity (`es` is typed
+> as `Messages` derived from `en`, so `vue-tsc` enforces matching keys).
 
 ## 1. What this project is
 
@@ -183,6 +190,7 @@ src/
   composables/useActiveView.ts
   composables/useCategoryDialog.ts
   composables/useExportDialog.ts
+  composables/useI18n.ts
   composables/useMoneyManager.ts
   composables/useTransactionDialog.ts
   composables/useUserProfile.ts
@@ -191,6 +199,10 @@ src/
   constants/categoryIcons.ts
   constants/logo.ts
   constants/profileIcons.ts
+  i18n/en.ts
+  i18n/es.ts
+  i18n/index.ts
+  i18n/types.ts
   css/app.scss
   css/components/account-dialog.scss
   css/components/account-switcher.scss
@@ -234,6 +246,29 @@ and the default vertical logo no longer exist.
 
 ## 5. Architecture and data flow
 
+- **Internationalization (i18n)**:
+  - All user-facing copy lives in `src/i18n/en.ts` (source of truth) and
+    `src/i18n/es.ts` (typed as `Messages`, guaranteeing 100% key parity via
+    `vue-tsc`). `src/i18n/types.ts` defines `AppLocale` (`'en' | 'es'`),
+    `LOCALE_OPTIONS`, `isValidLocale`, `detectDeviceLocale`, and
+    `getIntlLocale` (`'en-US'` / `'es-ES'`).
+  - `useI18n()` exposes `locale`, `intlLocale`, `messages`, `localeOptions`,
+    `t(key, params?)` (with `{param}` interpolation), `profileIconLabel`,
+    `categoryIconLabel`, and `setLocale`.
+  - The active language is stored in `mm.profile.v1` (`profile.language`) and
+    included in JSON backups. Fresh empty profiles initialize `language` from
+    `detectDeviceLocale()` (`es` if `navigator.language` starts with `es`,
+    otherwise `en`); legacy stored profiles without `language` default to `en`.
+  - `ProfileDialog.vue` renders the language selector in **both** onboarding
+    (first run / empty storage) and edit (Settings) modes. Changing the
+    language updates the UI, `document.documentElement.lang`, and `Intl`
+    formatting immediately.
+  - `src/utils/format.ts` caches `Intl.NumberFormat` / `Intl.DateTimeFormat`
+    instances per active locale and capitalizes formatted month labels (since
+    Spanish `Intl` month names are lowercase).
+  - **Rule for future changes**: every new string, label, button, tooltip,
+    `aria-label`, empty state, or error message MUST be added in both
+    `src/i18n/en.ts` and `src/i18n/es.ts` in the same change.
 - `useMoneyManager.ts` keeps shared state at module level.
 - State includes `accounts` (id, name, icon), `currentAccountId`, a per-account
   `transactionsByAccount` record, `categories`, and the derived `transactions`

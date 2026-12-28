@@ -3,6 +3,12 @@ import {
   DEFAULT_PROFILE_ICON,
   isValidProfileIcon
 } from '@/constants/profileIcons'
+import {
+  DEFAULT_LOCALE,
+  detectDeviceLocale,
+  isValidLocale,
+  type AppLocale
+} from '@/i18n/types'
 import type { UserProfile } from '@/types/profile'
 
 const PROFILE_STORAGE_KEY = 'mm.profile.v1'
@@ -17,7 +23,12 @@ function normalizeName(value: unknown) {
 }
 
 function emptyProfile(): UserProfile {
-  return { name: '', icon: DEFAULT_PROFILE_ICON, showCents: false }
+  return {
+    name: '',
+    icon: DEFAULT_PROFILE_ICON,
+    showCents: false,
+    language: detectDeviceLocale()
+  }
 }
 
 function canUseStorage() {
@@ -39,7 +50,10 @@ function loadStoredProfile(): UserProfile {
       icon: isValidProfileIcon(parsed?.icon)
         ? parsed.icon
         : DEFAULT_PROFILE_ICON,
-      showCents: parsed?.showCents === true
+      showCents: parsed?.showCents === true,
+      language: isValidLocale(parsed?.language)
+        ? parsed.language
+        : DEFAULT_LOCALE
     }
   } catch {
     return emptyProfile()
@@ -56,7 +70,14 @@ function saveStoredProfile(profile: UserProfile) {
   }
 }
 
+function syncDocumentLanguage(locale: AppLocale) {
+  if (typeof document === 'undefined') return
+  document.documentElement.lang = locale
+}
+
 const profile = ref<UserProfile>(loadStoredProfile())
+syncDocumentLanguage(profile.value.language)
+
 const hasProfile = computed(() => profile.value.name.length > 0)
 const profileDialogMode = ref<ProfileDialogMode>(
   hasProfile.value ? 'edit' : 'onboarding'
@@ -67,6 +88,7 @@ watch(
   profile,
   value => {
     saveStoredProfile(value)
+    syncDocumentLanguage(value.language)
   },
   { deep: true }
 )
@@ -97,12 +119,20 @@ export function useUserProfile() {
     profile.value = { ...profile.value, showCents: Boolean(value) }
   }
 
+  function setLanguage(value: AppLocale) {
+    const language = isValidLocale(value) ? value : DEFAULT_LOCALE
+    profile.value = { ...profile.value, language }
+  }
+
   function replaceProfile(next: Partial<UserProfile>) {
     const normalizedName = normalizeName(next.name)
     profile.value = {
       name: normalizedName || profile.value.name,
       icon: isValidProfileIcon(next.icon) ? next.icon : DEFAULT_PROFILE_ICON,
-      showCents: next.showCents === true
+      showCents: next.showCents === true,
+      language: isValidLocale(next.language)
+        ? next.language
+        : profile.value.language
     }
   }
 
@@ -123,12 +153,14 @@ export function useUserProfile() {
     profileName: computed(() => profile.value.name),
     profileIcon: computed(() => profile.value.icon),
     showCents: computed(() => profile.value.showCents),
+    language: computed(() => profile.value.language),
     hasProfile,
     profileDialogMode,
     isProfileDialogOpen,
     setProfileName,
     setProfileIcon,
     setShowCents,
+    setLanguage,
     replaceProfile,
     openProfileDialog,
     closeProfileDialog

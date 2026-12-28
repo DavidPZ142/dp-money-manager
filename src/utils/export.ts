@@ -1,6 +1,14 @@
+import { MESSAGES, interpolate } from '@/i18n'
+import { useUserProfile } from '@/composables/useUserProfile'
 import type { Account, Transaction } from '@/types/transaction'
 import type { ExportFormat, ExportRow, ExportScope } from '@/types/export'
 import { epochToISO, isoToEpoch } from '@/utils/date'
+
+const { language } = useUserProfile()
+
+function exportErrors() {
+  return MESSAGES[language.value].exportErrors
+}
 
 interface ScopeInput {
   accounts: Account[]
@@ -186,7 +194,7 @@ function encodeBase64(content: string) {
 function describeError(error: unknown) {
   if (error instanceof Error) {
     const name = error.name && error.name !== 'Error' ? error.name : ''
-    const message = error.message || name || 'Unknown error'
+    const message = error.message || name || exportErrors().unknown
     const base =
       name && !message.startsWith(name) ? `${name}: ${message}` : message
     const code = (error as Error & { code?: unknown }).code
@@ -245,6 +253,7 @@ export async function downloadExport(
   const isNative = capacitor?.isNativePlatform?.() === true
 
   if (isNative) {
+    const errors = exportErrors()
     const failures: string[] = []
     const exportSaver = capacitor?.Plugins?.ExportSaver
 
@@ -257,12 +266,14 @@ export async function downloadExport(
         })
         return
       } catch (error) {
-        failures.push(`Native Downloads save failed: ${describeError(error)}`)
+        failures.push(
+          interpolate(errors.nativeSaveFailed, {
+            reason: describeError(error)
+          })
+        )
       }
     } else {
-      failures.push(
-        'The native ExportSaver plugin is not available in this build.'
-      )
+      failures.push(errors.pluginUnavailable)
     }
 
     if (typeof navigator.canShare === 'function') {
@@ -275,25 +286,33 @@ export async function downloadExport(
             return
           } catch (error) {
             if (isAbortError(error)) return
-            failures.push(`System share sheet failed: ${describeError(error)}`)
+            failures.push(
+              interpolate(errors.shareFailed, {
+                reason: describeError(error)
+              })
+            )
           }
         } else {
-          failures.push(
-            'The system share sheet does not accept this file attachment.'
-          )
+          failures.push(errors.shareNotAccepted)
         }
       } catch (error) {
         failures.push(
-          `Could not prepare the system share sheet: ${describeError(error)}`
+          interpolate(errors.sharePrepareFailed, {
+            reason: describeError(error)
+          })
         )
       }
     } else {
-      failures.push('The system share sheet is not available in this WebView.')
+      failures.push(errors.shareUnavailable)
     }
 
     const platform = capacitor?.getPlatform?.() || 'native'
     throw new Error(
-      `Could not export ${filename} on ${platform}. ${failures.join(' ')}`
+      interpolate(errors.exportFailedOnPlatform, {
+        filename,
+        platform,
+        details: failures.join(' ')
+      })
     )
   }
 
@@ -312,6 +331,11 @@ export async function downloadExport(
     // Revoke on the next tick so the download can start.
     window.setTimeout(() => URL.revokeObjectURL(url), 0)
   } catch (error) {
-    throw new Error(`Could not download ${filename}: ${describeError(error)}`)
+    throw new Error(
+      interpolate(exportErrors().downloadFailed, {
+        filename,
+        reason: describeError(error)
+      })
+    )
   }
 }

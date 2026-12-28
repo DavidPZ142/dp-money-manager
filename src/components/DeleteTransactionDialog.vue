@@ -10,8 +10,10 @@
             <q-icon name="delete_outline" size="20px" />
           </span>
           <div>
-            <p class="eyebrow">Confirm deletion</p>
-            <h3 class="delete-dialog__title">Delete this transaction?</h3>
+            <p class="eyebrow">{{ t('deleteTransaction.eyebrow') }}</p>
+            <h3 class="delete-dialog__title">
+              {{ t('deleteTransaction.title') }}
+            </h3>
           </div>
         </div>
         <q-btn
@@ -20,7 +22,7 @@
           dense
           icon="close"
           v-close-popup
-          aria-label="Cancel deletion"
+          :aria-label="t('deleteTransaction.cancelAria')"
         />
       </q-card-section>
 
@@ -50,19 +52,18 @@
         </div>
 
         <p class="delete-dialog__warning">
-          This action cannot be undone. The transaction will be removed from
-          your activity and your balance will update.
+          {{ t('deleteTransaction.warning') }}
         </p>
       </q-card-section>
 
       <q-card-actions align="right" class="delete-dialog__actions">
-        <q-btn flat no-caps label="Cancel" v-close-popup />
+        <q-btn flat no-caps :label="t('common.cancel')" v-close-popup />
         <q-btn
           unelevated
           no-caps
           color="negative"
           icon="delete_outline"
-          label="Delete transaction"
+          :label="t('deleteTransaction.confirm')"
           @click="emit('confirm')"
         />
       </q-card-actions>
@@ -72,6 +73,7 @@
 
 <script setup lang="ts">
 import { getCategoryIcon } from '@/constants/categoryIcons'
+import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import type { Transaction } from '@/types/transaction'
 import { formatDate, formatSignedCurrency } from '@/utils/format'
@@ -85,6 +87,7 @@ const emit = defineEmits<{
   confirm: []
 }>()
 
+const { t } = useI18n()
 const { getCategoryName, getCategoryIconId } = useMoneyManager()
 
 function handleVisibility(isOpen: boolean) {

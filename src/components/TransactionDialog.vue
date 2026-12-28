@@ -3,12 +3,29 @@
     <q-card class="transaction-dialog">
       <q-card-section class="transaction-dialog__head">
         <div>
-          <p class="eyebrow">{{ isEditing ? 'Edit entry' : 'Quick entry' }}</p>
+          <p class="eyebrow">
+            {{
+              isEditing
+                ? t('transactionDialog.eyebrowEdit')
+                : t('transactionDialog.eyebrowNew')
+            }}
+          </p>
           <h3 class="transaction-dialog__title">
-            {{ isEditing ? 'Edit transaction' : 'New transaction' }}
+            {{
+              isEditing
+                ? t('transactionDialog.titleEdit')
+                : t('transactionDialog.titleNew')
+            }}
           </h3>
         </div>
-        <q-btn flat round dense icon="close" v-close-popup aria-label="Close" />
+        <q-btn
+          flat
+          round
+          dense
+          icon="close"
+          v-close-popup
+          :aria-label="t('common.close')"
+        />
       </q-card-section>
 
       <q-card-section class="transaction-dialog__body">
@@ -19,7 +36,11 @@
             v-html="getCategoryIcon(currentAccount.icon).svg"
           />
           <span>
-            {{ isEditing ? 'Editing in' : 'Adding to' }}
+            {{
+              isEditing
+                ? t('transactionDialog.editingIn')
+                : t('transactionDialog.addingTo')
+            }}
             <strong class="transaction-dialog__account-name">{{
               currentAccount.name
             }}</strong>
@@ -31,7 +52,11 @@
           novalidate
           @submit.prevent="handleSubmit"
         >
-          <div class="type-switch" role="group" aria-label="Transaction type">
+          <div
+            class="type-switch"
+            role="group"
+            :aria-label="t('transactionDialog.typeAria')"
+          >
             <button
               type="button"
               class="type-switch__option"
@@ -43,7 +68,7 @@
               @click="draft.type = 'income'"
             >
               <q-icon name="south_west" size="18px" />
-              Income
+              {{ t('common.income') }}
             </button>
 
             <button
@@ -57,7 +82,7 @@
               @click="draft.type = 'expense'"
             >
               <q-icon name="north_east" size="18px" />
-              Expense
+              {{ t('common.expense') }}
             </button>
           </div>
 
@@ -65,8 +90,8 @@
             v-model="draft.title"
             class="field"
             outlined
-            label="Description"
-            placeholder="e.g. Groceries"
+            :label="t('transactionDialog.description')"
+            :placeholder="t('transactionDialog.descriptionPlaceholder')"
             maxlength="60"
             autocomplete="off"
           />
@@ -77,7 +102,7 @@
               class="field"
               outlined
               type="text"
-              label="Amount"
+              :label="t('transactionDialog.amount')"
               placeholder="0.00"
               prefix="$"
               inputmode="decimal"
@@ -89,7 +114,7 @@
               v-model="draft.date"
               class="field date-field"
               outlined
-              label="Date"
+              :label="t('transactionDialog.date')"
               readonly
             >
               <template #append>
@@ -110,7 +135,7 @@
                   <div class="row items-center justify-end q-gutter-sm">
                     <q-btn
                       v-close-popup
-                      label="Today"
+                      :label="t('common.today')"
                       color="primary"
                       flat
                       no-caps
@@ -118,7 +143,7 @@
                     />
                     <q-btn
                       v-close-popup
-                      label="Done"
+                      :label="t('common.done')"
                       color="primary"
                       flat
                       no-caps
@@ -134,7 +159,7 @@
             class="field"
             outlined
             :options="categoryOptions"
-            label="Category"
+            :label="t('transactionDialog.category')"
             option-label="name"
             option-value="id"
             emit-value
@@ -175,7 +200,7 @@
             <template #no-option>
               <q-item>
                 <q-item-section class="text-grey-7">
-                  No categories available
+                  {{ t('transactionDialog.noCategories') }}
                 </q-item-section>
               </q-item>
             </template>
@@ -188,7 +213,7 @@
               no-caps
               size="sm"
               icon="add"
-              label="New category"
+              :label="t('transactionDialog.newCategory')"
               class="category-hint__btn"
               @click="openCategoryDialog(draft.type)"
             />
@@ -199,7 +224,7 @@
               no-caps
               size="sm"
               icon="edit"
-              label="Manage"
+              :label="t('transactionDialog.manage')"
               class="category-hint__btn"
               @click="openCategoryManager(draft.type)"
             />
@@ -216,10 +241,10 @@
             "
             :label="
               isEditing
-                ? 'Save changes'
+                ? t('common.saveChanges')
                 : draft.type === 'income'
-                  ? 'Add income'
-                  : 'Add expense'
+                  ? t('transactionDialog.addIncome')
+                  : t('transactionDialog.addExpense')
             "
             type="submit"
           />
@@ -232,6 +257,7 @@
 <script setup lang="ts">
 import { getCategoryIcon } from '@/constants/categoryIcons'
 import { useCategoryDialog } from '@/composables/useCategoryDialog'
+import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import { useTransactionDialog } from '@/composables/useTransactionDialog'
 import { todayISO } from '@/utils/date'
@@ -241,6 +267,7 @@ const emit = defineEmits<{
   updated: [monthKey: string]
 }>()
 
+const { t } = useI18n()
 const { currentAccount } = useMoneyManager()
 const { openCategoryDialog, openCategoryManager } = useCategoryDialog()
 
