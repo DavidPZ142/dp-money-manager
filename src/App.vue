@@ -1,8 +1,10 @@
 <template>
   <router-view />
+  <SplashIntro />
 </template>
 
 <script setup lang="ts">
+import SplashIntro from '@/components/SplashIntro.vue'
 import { useAutoBackup } from '@/composables/useAutoBackup'
 import { useRecurringTransactions } from '@/composables/useRecurringTransactions'
 import { useTheme } from '@/composables/useTheme'

@@ -67,6 +67,10 @@ watch(theme, value => {
 })
 
 export function useTheme() {
+  // Re-sync after Quasar's Dark plugin installs (its install resets body class
+  // to `$q.config.dark ?? false`, overwriting module-level Dark.set calls).
+  applyTheme(theme.value)
+
   const isDark = computed(() => theme.value === 'dark')
 
   function setTheme(next: AppTheme) {

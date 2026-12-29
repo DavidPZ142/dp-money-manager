@@ -10,6 +10,10 @@ export const es: Messages = {
     darkMode: 'Modo oscuro',
     lightMode: 'Modo claro'
   },
+  splash: {
+    skipAria: 'Toca en cualquier parte para omitir la intro',
+    skipHint: 'Toca para omitir'
+  },
   common: {
     close: 'Cerrar',
     cancel: 'Cancelar',

@@ -8,6 +8,10 @@ export const en = {
     darkMode: 'Dark mode',
     lightMode: 'Light mode'
   },
+  splash: {
+    skipAria: 'Tap anywhere to skip intro',
+    skipHint: 'Tap to skip'
+  },
   common: {
     close: 'Close',
     cancel: 'Cancel',

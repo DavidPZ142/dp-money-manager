@@ -1,0 +1,56 @@
+.splash-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  background: #ffffff;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+
+.body--dark .splash-intro {
+  background: #1c1d20;
+}
+
+.splash-intro__video {
+  width: 100%;
+  height: 100%;
+  max-width: 1280px;
+  max-height: 720px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.splash-intro__hint {
+  position: absolute;
+  right: 0;
+  bottom: max(28px, calc(16px + env(safe-area-inset-bottom, 0px)));
+  left: 0;
+  z-index: 1;
+  text-align: center;
+  font-family: var(--mm-font-sans);
+  font-size: 0.84rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgba(24, 24, 27, 0.72);
+  pointer-events: none;
+}
+
+.body--dark .splash-intro__hint {
+  color: rgba(244, 244, 245, 0.72);
+}
+
+.splash-intro-leave-active {
+  transition: opacity 0.35s ease;
+}
+
+.splash-intro-leave-to {
+  opacity: 0;
+}

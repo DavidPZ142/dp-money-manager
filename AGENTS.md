@@ -83,6 +83,19 @@ Implemented and working:
 - Theme-aware inline SVG app logo (`APP_LOGO_SVG` in `src/constants/logo.ts`)
   rendered in the page heading without a framing border, adapting its palette
   for both light and dark modes via CSS custom properties.
+- **Session splash intro video** (`SplashIntro.vue`, styled in
+  `src/css/components/splash-intro.scss`, mounted in `src/App.vue`): plays once
+  per browser/app session (`sessionStorage` key `mm.splash.seen.v1`), choosing
+  the optimized H.264/yuv420p silent intro matching the active theme
+  (`src/assets/intro/light-intro.mp4` on `#ffffff` or
+  `src/assets/intro/dark-intro.mp4` on `#1c1d20`, 1280×720, ~3s, ~120 KB /
+  ~159 KB). Both video selection (`computed` from `useTheme().isDark`) and
+  backdrop styling (`.body--dark .splash-intro`) stay bound to the single
+  app theme source of truth. Tapping/clicking anywhere (or pressing `Enter`, `Space`, or `Esc`)
+  dismisses it immediately with a smooth fade-out; respects
+  `prefers-reduced-motion` and includes `error` / autoplay-rejection / safety
+  timeout fallbacks so the app never blocks. Copy lives under `splash.*` in
+  `src/i18n/en.ts` and `src/i18n/es.ts`.
 - Floating action button (plus icon) in the bottom-right corner. It expands into
   five actions: `New transaction`, `Transfer`, `Recurring`, `Categories`, and
   `Export data`.
