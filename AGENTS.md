@@ -57,8 +57,10 @@ changes the all-time balance.
 Implemented and working:
 
 - Clean header with the compact month selector pill (`MonthSwitcher`,
-  previous/next arrows, expandable month menu when more than one month has
-  transactions, and a `This month` reset chip when another month is selected) on
+  previous/next arrows, an always-expandable 12-month grid menu with year
+  switcher where months with transactions show a dot indicator and legend, and a
+  `This month` reset button both inside the menu and as a header chip when
+  another month is selected) on
   the left, plus a circular sun/moon theme toggle button (`useTheme.ts`,
   persisted in `mm.theme.v1`, defaulting to the device `prefers-color-scheme`)
   and a compact profile badge showing the user's selected SVG profile avatar
@@ -118,10 +120,13 @@ Implemented and working:
 - Deleting an account opens a confirmation dialog with the account preview, its transaction count and all-time balance, a warning that all its transactions will be permanently deleted, and `Cancel` / `Delete account` actions. Nothing is removed until `Delete account` is pressed. Deleting the active account falls back to the default account.
 - Creating an account creates its empty transaction list in storage immediately, selects it, and shows the empty state until transactions are added.
 - Month selector (`MonthSwitcher.vue`, backed by `useSelectedMonth.ts`) in the
-  top app bar on the left side. It defaults to the current device month; the
-  month menu is only expandable when more than one month has transactions,
-  otherwise the pill is static. A styled "This month" chip appears when another
-  month is selected (icon-only with tooltip on narrow screens).
+  top app bar on the left side. It defaults to the current device month and
+  always opens a 3×4 grid displaying all 12 months of the selected year (with
+  year navigation), marking months that have transactions in the active account
+  with a dot indicator, tooltip count, and legend. A styled "This month" chip
+  appears in the header when another month is selected (icon-only with tooltip
+  on narrow screens), and a matching quick-return button appears in the menu
+  footer when viewing another month or year.
 - Page heading below the header divider displays the inline logo +
   `Money Manager` title (`<h1>`) with the `Overview` eyebrow on the right,
   followed by a full-width complementary copy block (`overview.title` and
