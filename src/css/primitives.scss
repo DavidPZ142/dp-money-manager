@@ -12,11 +12,25 @@
 
 // Dashboard panel shell shared by the activity list and the chart views
 .panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   padding: clamp(16px, 3.5vw, 22px);
   border: 1px solid var(--mm-border-ink);
   border-radius: 24px;
   background: var(--mm-surface);
   box-shadow: var(--mm-shadow);
+}
+
+.panel::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--mm-primary), var(--mm-primary-soft));
+  content: '';
+  pointer-events: none;
 }
 
 .panel--chart {

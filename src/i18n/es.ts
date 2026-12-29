@@ -59,16 +59,16 @@ export const es: Messages = {
     addExpenseAria: 'Agregar gasto. {month}: {amount}',
     storageNoteTitle: 'Tus datos se guardan en este dispositivo',
     storageNote:
-      'Todo se almacena de forma local en este navegador o app (si borras sus datos se perderán). Puedes obtener una copia cuando quieras mediante Exportar CSV/JSON en el botón +, respaldo manual en JSON o respaldo automático diario a las 00:00 desde tu Perfil.',
+      'Todo se almacena de forma local en este navegador o app (si borras sus datos se perderán). Usa las opciones de abajo para exportar tus transacciones o administrar tus respaldos en Perfil.',
     storageNoteExport: 'Exportar CSV / JSON',
     storageNoteBackup: 'Respaldo manual JSON',
     storageNoteAutoBackup: 'Respaldo automático (00:00)',
     quickActionsAria: 'Acciones rápidas',
     newTransaction: 'Nueva transacción',
-    transfer: 'Transferir',
-    accounts: 'Cuentas',
-    recurring: 'Frecuentes',
-    categories: 'Categorías',
+    transfer: 'Transferir entre cuentas',
+    accounts: 'Administrar cuentas',
+    recurring: 'Transacciones frecuentes',
+    categories: 'Administrar categorías',
     exportData: 'Exportar datos'
   },
   views: {

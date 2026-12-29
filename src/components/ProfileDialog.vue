@@ -5,7 +5,7 @@
     :no-esc-dismiss="isOnboarding"
     :no-backdrop-dismiss="isOnboarding"
     @update:model-value="handleVisibility"
-    @show="focusNameInput"
+    @show="handleDialogShow"
   >
     <q-card class="profile-dialog">
       <q-card-section class="profile-dialog__head">
@@ -190,7 +190,7 @@
 
         <hr class="profile-dialog__divider" />
 
-        <div class="profile-dialog__backup">
+        <div ref="backupSection" class="profile-dialog__backup">
           <p class="eyebrow profile-dialog__settings-title">
             {{ t('profileDialog.backupTitle') }}
           </p>
@@ -422,12 +422,14 @@ const {
   showSplashIntro,
   hasProfile,
   profileDialogMode,
+  profileDialogSection,
   isProfileDialogOpen,
   setProfileName,
   setProfileIcon,
   setShowCents,
   setShowSplashIntro,
   replaceProfile,
+  clearProfileDialogSection,
   closeProfileDialog
 } = useUserProfile()
 
@@ -446,6 +448,7 @@ const { recurringTransactions, replaceAllRecurring } =
   useRecurringTransactions()
 
 const nameInput = ref<QInput | null>(null)
+const backupSection = ref<HTMLElement | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 const nameDraft = ref('')
 const iconDraft = ref(DEFAULT_PROFILE_ICON)
@@ -519,8 +522,17 @@ watch(
   }
 )
 
-function focusNameInput() {
+function handleDialogShow() {
   nextTick(() => {
+    if (profileDialogSection.value === 'backup' && !isOnboarding.value) {
+      backupSection.value?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center'
+      })
+      clearProfileDialogSection()
+      return
+    }
+
     nameInput.value?.focus()
   })
 }

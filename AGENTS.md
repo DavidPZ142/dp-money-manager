@@ -109,10 +109,15 @@ Implemented and working:
 - Floating action button (plus icon) in the bottom-right corner (`58×58px`,
   high-contrast `--mm-fab-bg`/`--mm-fab-ink` tokens: teal/white in light mode
   and luminous teal/dark ink in dark mode). When expanded it shows a blurred
-  dimmed backdrop scrim (`quick-fab-backdrop`) and six `external-label`
-  circular actions (`48×48px` `.quick-fab__action` buttons with high-contrast
-  pill labels): `New transaction`, `Transfer`, `Accounts`, `Recurring`,
-  `Categories`, and `Export data`.
+  dimmed backdrop scrim (`quick-fab-backdrop`) and six enlarged `external-label`
+  circular actions (`58×58px` `.quick-fab__action` buttons with `27px` icons and
+  prominent `1rem` pill labels; `52×52px` on `≤400px`) ordered upward from the
+  `+` button: `New transaction` / `Nueva transacción`,
+  `Recurring transactions` / `Transacciones frecuentes`,
+  `Transfer between accounts` / `Transferir entre cuentas`,
+  `Manage accounts` / `Administrar cuentas`,
+  `Manage categories` / `Administrar categorías`, and
+  `Export data` / `Exportar datos`.
 - **Transfers between accounts** (`TransferDialog`, backed by
   `useTransferDialog.ts` and `transferBetweenAccounts()` in
   `useMoneyManager.ts`): moves money from one account to another by recording a
@@ -150,6 +155,11 @@ Implemented and working:
   balance across all accounts, a quick `Transfer` button (when 2+ accounts
   exist), every account with its balance, transaction count, `Active` badge,
   and edit/delete actions, plus a `+ New account` primary button.
+- All dashboard card containers (`.panel`, `.balance-card`, `.summary-card`,
+  and `.storage-note`) share the same 3px top accent gradient line
+  (`linear-gradient(90deg, var(--mm-primary), var(--mm-primary-soft))`) via
+  `::before` with `overflow: hidden` so the accent clips cleanly to each
+  card's rounded corners.
 - All-time total balance card aligned with the same surface/border/icon system as other summary components. It no longer lists income/expenses under a separator or duplicates the account switcher chip, showing the active account name in its caption.
 - Multiple accounts: users can switch, create, edit, and delete accounts from `AccountStrip` and `AccountManagerDialog`. The default account (`Main account`, icon `wallet`, id 1) always exists and cannot be deleted, but it can be renamed and re-iconized.
 - Deleting an account opens a confirmation dialog with the account preview, its transaction count and all-time balance, a warning that all its transactions will be permanently deleted, and `Cancel` / `Delete account` actions. Nothing is removed until `Delete account` is pressed. Deleting the active account falls back to the default account.
@@ -238,9 +248,13 @@ Implemented and working:
 - Local persistence for accounts, categories, and per-account transactions in `localStorage` with dedicated versioned keys (accounts v1, categories/transactions v2).
 - Currency, date, and month formatting with `Intl` and the `en-US` locale.
 - Empty state for the list and add/remove transitions in the activity list. The old bottom-right dot pulse was removed when the account switcher replaced it.
-- UI note card indicating local data stays on the device (and is erased if
-  browser/app storage is cleared), highlighting the ways to keep a copy: CSV/JSON
-  export, manual JSON backup, and daily auto-backup at 00:00.
+- Collapsible UI note card (`storage-note`, collapsed by default) indicating
+  local data stays on the device (and is erased if browser/app storage is
+  cleared). Expanding it reveals three interactive action chips that open the
+  corresponding modals: `CSV / JSON export` (`ExportDialog`), and
+  `Manual JSON backup` / `Daily auto-backup (00:00)` (`ProfileDialog` via
+  `openProfileBackupSection()`, automatically scrolled to the `Data & backup`
+  section).
 - **Daily auto-backup (`00:00`)** (`useAutoBackup.ts`, persisted in
   `mm.autoBackup.v1`): optional toggle in `ProfileDialog` (`Data & backup`)
   that checks on launch, every 30s, and on `visibilitychange` / `focus`. When

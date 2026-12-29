@@ -57,16 +57,16 @@ export const en = {
     addExpenseAria: 'Add expense transaction. {month}: {amount}',
     storageNoteTitle: 'Your data stays on this device',
     storageNote:
-      'Everything is saved locally in this browser or app (clearing its data will erase it). You can keep a copy anytime via Export CSV/JSON in the + menu, a manual JSON backup, or daily auto-backup at 00:00 from Profile.',
+      'Everything is saved locally in this browser or app (clearing its data will erase it). Use the options below to export your transactions or manage backups in Profile.',
     storageNoteExport: 'CSV / JSON export',
     storageNoteBackup: 'Manual JSON backup',
     storageNoteAutoBackup: 'Daily auto-backup (00:00)',
     quickActionsAria: 'Quick actions',
     newTransaction: 'New transaction',
-    transfer: 'Transfer',
-    accounts: 'Accounts',
-    recurring: 'Recurring',
-    categories: 'Categories',
+    transfer: 'Transfer between accounts',
+    accounts: 'Manage accounts',
+    recurring: 'Recurring transactions',
+    categories: 'Manage categories',
     exportData: 'Export data'
   },
   views: {

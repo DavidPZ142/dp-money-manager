@@ -15,6 +15,7 @@ const PROFILE_STORAGE_KEY = 'mm.profile.v1'
 export const PROFILE_NAME_MAX_LENGTH = 32
 
 export type ProfileDialogMode = 'onboarding' | 'edit'
+export type ProfileDialogSection = 'backup' | null
 
 function normalizeName(value: unknown) {
   return typeof value === 'string'
@@ -84,6 +85,7 @@ const hasProfile = computed(() => profile.value.name.length > 0)
 const profileDialogMode = ref<ProfileDialogMode>(
   hasProfile.value ? 'edit' : 'onboarding'
 )
+const profileDialogSection = ref<ProfileDialogSection>(null)
 const isProfileDialogOpen = ref(!hasProfile.value)
 
 watch(
@@ -148,13 +150,25 @@ export function useUserProfile() {
 
   function openProfileDialog() {
     profileDialogMode.value = hasProfile.value ? 'edit' : 'onboarding'
+    profileDialogSection.value = null
     isProfileDialogOpen.value = true
+  }
+
+  function openProfileBackupSection() {
+    profileDialogMode.value = hasProfile.value ? 'edit' : 'onboarding'
+    profileDialogSection.value = hasProfile.value ? 'backup' : null
+    isProfileDialogOpen.value = true
+  }
+
+  function clearProfileDialogSection() {
+    profileDialogSection.value = null
   }
 
   function closeProfileDialog() {
     // Onboarding cannot be dismissed until a name is saved.
     if (!hasProfile.value) return
 
+    profileDialogSection.value = null
     isProfileDialogOpen.value = false
   }
 
@@ -167,6 +181,7 @@ export function useUserProfile() {
     language: computed(() => profile.value.language),
     hasProfile,
     profileDialogMode,
+    profileDialogSection,
     isProfileDialogOpen,
     setProfileName,
     setProfileIcon,
@@ -175,6 +190,8 @@ export function useUserProfile() {
     setLanguage,
     replaceProfile,
     openProfileDialog,
+    openProfileBackupSection,
+    clearProfileDialogSection,
     closeProfileDialog
   }
 }

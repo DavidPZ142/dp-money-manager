@@ -121,32 +121,89 @@
         :month-key="selectedMonth"
       />
 
-      <aside class="storage-note" :aria-label="t('overview.storageNoteTitle')">
-        <span class="storage-note__icon" aria-hidden="true">
-          <q-icon name="shield" size="18px" />
-        </span>
-        <div class="storage-note__body">
-          <p class="storage-note__title">
+      <aside
+        class="storage-note"
+        :class="{ 'is-open': isStorageNoteOpen }"
+        :aria-label="t('overview.storageNoteTitle')"
+      >
+        <button
+          type="button"
+          class="storage-note__toggle"
+          :aria-expanded="isStorageNoteOpen"
+          aria-controls="storage-note-content"
+          @click="isStorageNoteOpen = !isStorageNoteOpen"
+        >
+          <span class="storage-note__icon" aria-hidden="true">
+            <q-icon name="shield" size="18px" />
+          </span>
+          <span class="storage-note__title">
             {{ t('overview.storageNoteTitle') }}
-          </p>
-          <p class="storage-note__text">
-            {{ t('overview.storageNote') }}
-          </p>
-          <div class="storage-note__chips">
-            <span class="storage-note__chip">
-              <q-icon name="file_download" size="13px" aria-hidden="true" />
-              {{ t('overview.storageNoteExport') }}
-            </span>
-            <span class="storage-note__chip">
-              <q-icon name="save" size="13px" aria-hidden="true" />
-              {{ t('overview.storageNoteBackup') }}
-            </span>
-            <span class="storage-note__chip">
-              <q-icon name="schedule" size="13px" aria-hidden="true" />
-              {{ t('overview.storageNoteAutoBackup') }}
-            </span>
+          </span>
+          <q-icon
+            name="expand_more"
+            size="20px"
+            class="storage-note__chevron"
+            aria-hidden="true"
+          />
+        </button>
+
+        <q-slide-transition>
+          <div
+            v-show="isStorageNoteOpen"
+            id="storage-note-content"
+            class="storage-note__panel"
+          >
+            <div class="storage-note__body">
+              <p class="storage-note__text">
+                {{ t('overview.storageNote') }}
+              </p>
+              <div class="storage-note__chips">
+                <button
+                  type="button"
+                  class="storage-note__chip"
+                  @click="handleExportData"
+                >
+                  <q-icon name="file_download" size="14px" aria-hidden="true" />
+                  <span>{{ t('overview.storageNoteExport') }}</span>
+                  <q-icon
+                    name="chevron_right"
+                    size="14px"
+                    class="storage-note__chip-arrow"
+                    aria-hidden="true"
+                  />
+                </button>
+                <button
+                  type="button"
+                  class="storage-note__chip"
+                  @click="handleOpenBackupSettings"
+                >
+                  <q-icon name="save" size="14px" aria-hidden="true" />
+                  <span>{{ t('overview.storageNoteBackup') }}</span>
+                  <q-icon
+                    name="chevron_right"
+                    size="14px"
+                    class="storage-note__chip-arrow"
+                    aria-hidden="true"
+                  />
+                </button>
+                <button
+                  type="button"
+                  class="storage-note__chip"
+                  @click="handleOpenBackupSettings"
+                >
+                  <q-icon name="schedule" size="14px" aria-hidden="true" />
+                  <span>{{ t('overview.storageNoteAutoBackup') }}</span>
+                  <q-icon
+                    name="chevron_right"
+                    size="14px"
+                    class="storage-note__chip-arrow"
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
+        </q-slide-transition>
       </aside>
     </div>
 
@@ -187,6 +244,15 @@
 
         <q-fab-action
           class="quick-fab__action"
+          icon="autorenew"
+          external-label
+          :label="t('overview.recurring')"
+          label-position="left"
+          @click="handleManageRecurring"
+        />
+
+        <q-fab-action
+          class="quick-fab__action"
           icon="swap_horiz"
           external-label
           :label="t('overview.transfer')"
@@ -201,15 +267,6 @@
           :label="t('overview.accounts')"
           label-position="left"
           @click="handleManageAccounts"
-        />
-
-        <q-fab-action
-          class="quick-fab__action"
-          icon="autorenew"
-          external-label
-          :label="t('overview.recurring')"
-          label-position="left"
-          @click="handleManageRecurring"
         />
 
         <q-fab-action
@@ -292,6 +349,7 @@ import { useRecurringTransactions } from '@/composables/useRecurringTransactions
 import { useSelectedMonth } from '@/composables/useSelectedMonth'
 import { useTransactionDialog } from '@/composables/useTransactionDialog'
 import { useTransferDialog } from '@/composables/useTransferDialog'
+import { useUserProfile } from '@/composables/useUserProfile'
 import type { Account, Transaction, TransactionType } from '@/types/transaction'
 import { formatCurrency, formatMonthLabel } from '@/utils/format'
 
@@ -318,6 +376,8 @@ const { removeRecurringByAccount } = useRecurringTransactions()
 
 const { openExportDialog } = useExportDialog()
 
+const { openProfileBackupSection } = useUserProfile()
+
 const { activeView } = useActiveView()
 
 const { selectedMonth, selectMonth } = useSelectedMonth()
@@ -329,6 +389,7 @@ const logoOverlayRef = ref<InstanceType<typeof TransactionLogoOverlay> | null>(
   null
 )
 const isQuickActionsOpen = ref(false)
+const isStorageNoteOpen = ref(false)
 const transactionToDelete = ref<Transaction | null>(null)
 const accountToDelete = ref<Account | null>(null)
 
@@ -391,6 +452,11 @@ function handleManageCategories() {
 function handleExportData() {
   isQuickActionsOpen.value = false
   openExportDialog()
+}
+
+function handleOpenBackupSettings() {
+  isQuickActionsOpen.value = false
+  openProfileBackupSection()
 }
 
 function handleEditTransaction(transaction: Transaction) {
