@@ -8,7 +8,6 @@
         flat
         round
         dense
-        size="sm"
         icon="chevron_left"
         class="month-switcher__arrow"
         :aria-label="t('overview.previousMonthAria')"
@@ -18,7 +17,7 @@
       <q-btn flat no-caps dense class="month-switcher__label">
         <q-icon
           name="calendar_month"
-          size="15px"
+          size="17px"
           class="month-switcher__calendar"
         />
         <span class="month-switcher__value month-switcher__value--full">
@@ -29,7 +28,7 @@
         </span>
         <q-icon
           name="expand_more"
-          size="15px"
+          size="18px"
           class="month-switcher__chevron"
         />
         <q-menu
@@ -125,7 +124,6 @@
         flat
         round
         dense
-        size="sm"
         icon="chevron_right"
         class="month-switcher__arrow"
         :aria-label="t('overview.nextMonthAria')"

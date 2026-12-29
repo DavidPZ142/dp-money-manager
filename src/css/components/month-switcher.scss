@@ -11,10 +11,10 @@
 .month-switcher__control {
   display: inline-flex;
   align-items: center;
-  gap: 1px;
+  gap: 0;
   min-width: 0;
   max-width: 100%;
-  padding: 2px 4px;
+  padding: 2px 3px;
   border: 1px solid var(--mm-border-ink);
   border-radius: 999px;
   background: var(--mm-surface);
@@ -27,8 +27,8 @@
 
 .month-switcher__arrow {
   flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   border-radius: 999px;
   color: var(--mm-muted);
 }
@@ -45,11 +45,11 @@
   gap: 6px;
   min-width: 0;
   max-width: 100%;
-  min-height: 28px;
-  padding: 0 8px;
+  min-height: 34px;
+  padding: 0 10px;
   border-radius: 999px;
   color: var(--mm-ink);
-  font-size: 0.84rem;
+  font-size: 0.88rem;
   font-weight: 650;
   letter-spacing: -0.015em;
   overflow: hidden;
@@ -83,13 +83,13 @@
 
 .month-switcher__reset {
   flex: 0 0 auto;
-  min-height: 30px;
-  padding: 0 11px 0 8px;
+  min-height: 40px;
+  padding: 0 13px 0 10px;
   border: 1px solid var(--mm-border-ink);
   border-radius: 999px;
   color: var(--mm-primary);
   background: var(--mm-primary-soft);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 650;
   transition:
     border-color 180ms ease,
@@ -143,8 +143,8 @@
 }
 
 .month-menu__year-btn {
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   border-radius: 999px;
   color: var(--mm-muted);
 }
@@ -256,27 +256,37 @@
 
 .month-menu__today {
   flex: 0 0 auto;
-  min-height: 26px;
-  padding: 0 8px;
+  min-height: 34px;
+  padding: 0 12px;
   border-radius: 999px;
   color: var(--mm-primary);
   background: var(--mm-primary-soft);
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   font-weight: 650;
 }
 
 .month-menu__today :deep(.q-btn__content) {
   flex-wrap: nowrap;
-  gap: 3px;
+  gap: 4px;
 }
 
 .month-menu__today :deep(.q-icon) {
-  font-size: 13px;
+  font-size: 15px;
 }
 
 @media (max-width: 640px) {
+  .month-switcher__arrow {
+    width: 36px;
+    height: 36px;
+  }
+
+  .month-switcher__label {
+    min-height: 36px;
+    padding: 0 8px;
+  }
+
   .month-switcher__reset {
-    width: 30px;
+    width: 40px;
     padding: 0;
   }
 
@@ -300,7 +310,7 @@
 
   .month-switcher__label {
     padding: 0 6px;
-    font-size: 0.82rem;
+    font-size: 0.86rem;
   }
 }
 

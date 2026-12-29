@@ -19,7 +19,7 @@
           >
             <q-icon
               :name="isDark ? 'light_mode' : 'dark_mode'"
-              size="17px"
+              size="20px"
               class="app-header__theme-icon"
               aria-hidden="true"
             />
@@ -39,7 +39,12 @@
               aria-hidden="true"
               v-html="badgeAvatar.svg"
             />
-            <span class="app-header__name">{{ badgeName }}</span>
+            <span class="app-header__name app-header__name--full">
+              {{ badgeName }}
+            </span>
+            <span class="app-header__name app-header__name--compact">
+              {{ badgeNameCompact }}
+            </span>
           </button>
         </div>
       </q-toolbar>
@@ -66,7 +71,14 @@ const { t } = useI18n()
 const { isDark, toggleTheme } = useTheme()
 const { profileName, profileIcon, openProfileDialog } = useUserProfile()
 
+const SHORT_MOBILE_NAME_MAX = 8
+
 const badgeName = computed(() => profileName.value || t('app.personalFallback'))
+const badgeNameCompact = computed(() => {
+  const name = badgeName.value.trim()
+  if (name.length <= SHORT_MOBILE_NAME_MAX) return name
+  return name.charAt(0).toUpperCase()
+})
 const badgeAvatar = computed(() => getProfileIcon(profileIcon.value))
 </script>
 

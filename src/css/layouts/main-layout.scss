@@ -37,8 +37,8 @@
 .app-header__theme-toggle {
   display: inline-grid;
   flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   place-items: center;
   border: 1px solid var(--mm-border-ink);
@@ -89,16 +89,16 @@
 .app-header__badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   max-width: 48vw;
-  height: 30px;
-  padding: 0 12px;
+  height: 40px;
+  padding: 0 14px;
   border: 1px solid var(--mm-border-ink);
   border-radius: 999px;
   color: var(--mm-muted);
   background: var(--mm-surface);
   font: inherit;
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -125,8 +125,8 @@
 
   :deep(svg) {
     display: block;
-    width: 17px;
-    height: 17px;
+    width: 21px;
+    height: 21px;
   }
 }
 
@@ -136,6 +136,10 @@
   white-space: nowrap;
 }
 
+.app-header__name--compact {
+  display: none;
+}
+
 @media (max-width: 480px) {
   .app-toolbar {
     gap: 8px;
@@ -143,20 +147,16 @@
   }
 
   .app-header__badge {
-    max-width: 30vw;
-    padding: 0 9px;
-  }
-}
-
-@media (max-width: 400px) {
-  .app-header__badge {
-    width: 30px;
-    padding: 0;
-    justify-content: center;
+    max-width: 34vw;
+    padding: 0 11px;
   }
 
-  .app-header__name {
+  .app-header__name--full {
     display: none;
+  }
+
+  .app-header__name--compact {
+    display: inline;
   }
 }
 

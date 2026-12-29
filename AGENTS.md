@@ -89,7 +89,10 @@ Implemented and working:
   the optimized H.264/yuv420p silent intro matching the active theme
   (`src/assets/intro/light-intro.mp4` on `#ffffff` or
   `src/assets/intro/dark-intro.mp4` on `#1c1d20`, 1280×720, ~3s, ~120 KB /
-  ~159 KB). Both video selection (`computed` from `useTheme().isDark`) and
+  ~159 KB, paired with first-frame WebP posters
+  `light-intro-poster.webp` / `dark-intro-poster.webp` and hidden until
+  `loadeddata`/`playing` so Android WebView never flashes a default video
+  placeholder). Both video selection (`computed` from `useTheme().isDark`) and
   backdrop styling (`.body--dark .splash-intro`) stay bound to the single
   app theme source of truth. Tapping/clicking anywhere (or pressing `Enter`, `Space`, or `Esc`)
   dismisses it immediately with a smooth fade-out; respects
