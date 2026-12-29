@@ -337,6 +337,8 @@ export const en = {
     languageAria: 'App language',
     showCentsTitle: 'Show cents',
     showCentsCopy: 'Display decimals in amounts and exports.',
+    showSplashTitle: 'Startup animation',
+    showSplashCopy: 'Play the intro animation when opening the app.',
     backupTitle: 'Data & backup',
     exportBackupTitle: 'Export data',
     exportBackupCopy: 'Download full JSON backup.',

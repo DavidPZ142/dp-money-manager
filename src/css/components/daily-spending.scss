@@ -59,11 +59,23 @@
   overflow: hidden;
   color: var(--mm-ink);
   font-family: var(--mm-font-mono);
-  font-size: 0.8rem;
+  font-size: clamp(0.76rem, 2.6vw, 0.88rem);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.daily-summary.is-compact .daily-summary__value {
+  font-size: clamp(0.68rem, 2.3vw, 0.8rem);
+  letter-spacing: -0.025em;
+}
+
+.daily-summary.is-dense .daily-summary__value,
+.daily-summary.is-stacked .daily-summary__value {
+  font-size: clamp(0.62rem, 2.05vw, 0.74rem);
+  letter-spacing: -0.03em;
 }
 
 .daily-summary__meta {
@@ -193,6 +205,7 @@
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
+  max-width: 100%;
   padding: 6px 9px;
   border: 1px solid var(--mm-border-ink);
   border-radius: 12px;
@@ -200,7 +213,6 @@
   box-shadow: var(--mm-shadow-tip);
   white-space: nowrap;
   pointer-events: none;
-  transform: translate(-50%, calc(-100% - 10px));
 }
 
 .daily-tip__date {
@@ -245,9 +257,41 @@
   }
 }
 
+@media (max-width: 480px) {
+  .daily-summary__item {
+    padding: 10px 8px;
+  }
+
+  .daily-summary.is-stacked {
+    grid-template-columns: 1fr;
+  }
+
+  .daily-summary.is-stacked .daily-summary__item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 10px;
+    padding: 9px 12px;
+  }
+
+  .daily-summary.is-stacked .daily-summary__item + .daily-summary__item {
+    border-top: 1px solid var(--mm-border);
+    border-left: 0;
+  }
+
+  .daily-summary.is-stacked .daily-summary__value {
+    font-size: 0.86rem;
+    letter-spacing: -0.015em;
+    text-align: right;
+  }
+
+  .daily-summary.is-stacked .daily-summary__meta {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 360px) {
   .daily-summary__item {
-    padding: 9px 8px;
+    padding: 9px 6px;
   }
 
   .daily-summary__label {
@@ -256,7 +300,24 @@
   }
 
   .daily-summary__value {
-    font-size: 0.74rem;
+    font-size: 0.72rem;
+  }
+
+  .daily-summary.is-compact .daily-summary__value {
+    font-size: 0.64rem;
+  }
+
+  .daily-summary.is-dense .daily-summary__value {
+    font-size: 0.58rem;
+  }
+
+  .daily-tip {
+    gap: 5px;
+    padding: 5px 8px;
+  }
+
+  .daily-tip__amount {
+    font-size: 0.68rem;
   }
 }
 

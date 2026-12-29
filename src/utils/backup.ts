@@ -180,6 +180,7 @@ export function parseBackupJson(rawText: string): BackupParseResult {
       name: profileName,
       icon: typeof data.profile.icon === 'string' ? data.profile.icon : 'cool',
       showCents: data.profile.showCents === true,
+      showSplashIntro: data.profile.showSplashIntro !== false,
       language: isValidLocale(data.profile.language)
         ? data.profile.language
         : DEFAULT_LOCALE

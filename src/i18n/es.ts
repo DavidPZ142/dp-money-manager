@@ -343,6 +343,8 @@ export const es: Messages = {
     languageAria: 'Idioma de la aplicación',
     showCentsTitle: 'Mostrar centavos',
     showCentsCopy: 'Mostrar decimales en montos y exportaciones.',
+    showSplashTitle: 'Animación de inicio',
+    showSplashCopy: 'Reproducir la animación de introducción al abrir la app.',
     backupTitle: 'Datos y respaldo',
     exportBackupTitle: 'Exportar datos',
     exportBackupCopy: 'Descargar respaldo completo en JSON.',

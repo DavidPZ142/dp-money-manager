@@ -156,6 +156,36 @@
               <span class="setting-switch__thumb" />
             </span>
           </button>
+
+          <button
+            v-if="!isOnboarding"
+            type="button"
+            role="switch"
+            class="setting-row"
+            :aria-checked="showSplashIntroDraft"
+            @click="showSplashIntroDraft = !showSplashIntroDraft"
+          >
+            <span class="setting-row__icon" aria-hidden="true">
+              <q-icon name="play_circle" size="18px" />
+            </span>
+
+            <span class="setting-row__content">
+              <span class="setting-row__title">
+                {{ t('profileDialog.showSplashTitle') }}
+              </span>
+              <span class="setting-row__copy">
+                {{ t('profileDialog.showSplashCopy') }}
+              </span>
+            </span>
+
+            <span
+              class="setting-switch"
+              :class="{ 'setting-switch--on': showSplashIntroDraft }"
+              aria-hidden="true"
+            >
+              <span class="setting-switch__thumb" />
+            </span>
+          </button>
         </div>
 
         <hr class="profile-dialog__divider" />
@@ -389,12 +419,14 @@ const {
   profileName,
   profileIcon,
   showCents,
+  showSplashIntro,
   hasProfile,
   profileDialogMode,
   isProfileDialogOpen,
   setProfileName,
   setProfileIcon,
   setShowCents,
+  setShowSplashIntro,
   replaceProfile,
   closeProfileDialog
 } = useUserProfile()
@@ -418,6 +450,7 @@ const fileInput = ref<HTMLInputElement | null>(null)
 const nameDraft = ref('')
 const iconDraft = ref(DEFAULT_PROFILE_ICON)
 const showCentsDraft = ref(false)
+const showSplashIntroDraft = ref(true)
 const isExportingBackup = ref(false)
 const pendingImport = ref<PendingImport | null>(null)
 const backupFeedback = ref<BackupFeedback | null>(null)
@@ -480,6 +513,7 @@ watch(
         ? profileIcon.value
         : DEFAULT_PROFILE_ICON
     showCentsDraft.value = showCents.value
+    showSplashIntroDraft.value = showSplashIntro.value
     pendingImport.value = null
     backupFeedback.value = null
   }
@@ -503,7 +537,10 @@ function handleVisibility(value: boolean) {
 function saveProfile() {
   if (!setProfileName(nameDraft.value)) return
   setProfileIcon(iconDraft.value)
-  if (!isOnboarding.value) setShowCents(showCentsDraft.value)
+  if (!isOnboarding.value) {
+    setShowCents(showCentsDraft.value)
+    setShowSplashIntro(showSplashIntroDraft.value)
+  }
   closeProfileDialog()
 }
 
@@ -618,6 +655,7 @@ function confirmPendingImport() {
   nameDraft.value = profile.value.name
   iconDraft.value = profile.value.icon
   showCentsDraft.value = profile.value.showCents
+  showSplashIntroDraft.value = profile.value.showSplashIntro
   pendingImport.value = null
 
   if (wasOnboarding && hasProfile.value) {

@@ -27,6 +27,7 @@ function emptyProfile(): UserProfile {
     name: '',
     icon: DEFAULT_PROFILE_ICON,
     showCents: false,
+    showSplashIntro: true,
     language: detectDeviceLocale()
   }
 }
@@ -51,6 +52,7 @@ function loadStoredProfile(): UserProfile {
         ? parsed.icon
         : DEFAULT_PROFILE_ICON,
       showCents: parsed?.showCents === true,
+      showSplashIntro: parsed?.showSplashIntro !== false,
       language: isValidLocale(parsed?.language)
         ? parsed.language
         : DEFAULT_LOCALE
@@ -119,6 +121,10 @@ export function useUserProfile() {
     profile.value = { ...profile.value, showCents: Boolean(value) }
   }
 
+  function setShowSplashIntro(value: boolean) {
+    profile.value = { ...profile.value, showSplashIntro: Boolean(value) }
+  }
+
   function setLanguage(value: AppLocale) {
     const language = isValidLocale(value) ? value : DEFAULT_LOCALE
     profile.value = { ...profile.value, language }
@@ -130,6 +136,10 @@ export function useUserProfile() {
       name: normalizedName || profile.value.name,
       icon: isValidProfileIcon(next.icon) ? next.icon : DEFAULT_PROFILE_ICON,
       showCents: next.showCents === true,
+      showSplashIntro:
+        typeof next.showSplashIntro === 'boolean'
+          ? next.showSplashIntro
+          : profile.value.showSplashIntro,
       language: isValidLocale(next.language)
         ? next.language
         : profile.value.language
@@ -153,6 +163,7 @@ export function useUserProfile() {
     profileName: computed(() => profile.value.name),
     profileIcon: computed(() => profile.value.icon),
     showCents: computed(() => profile.value.showCents),
+    showSplashIntro: computed(() => profile.value.showSplashIntro),
     language: computed(() => profile.value.language),
     hasProfile,
     profileDialogMode,
@@ -160,6 +171,7 @@ export function useUserProfile() {
     setProfileName,
     setProfileIcon,
     setShowCents,
+    setShowSplashIntro,
     setLanguage,
     replaceProfile,
     openProfileDialog,

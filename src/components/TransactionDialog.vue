@@ -261,9 +261,10 @@ import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import { useTransactionDialog } from '@/composables/useTransactionDialog'
 import { todayISO } from '@/utils/date'
+import type { TransactionType } from '@/types/transaction'
 
 const emit = defineEmits<{
-  created: [monthKey: string]
+  created: [monthKey: string, type: TransactionType]
   updated: [monthKey: string]
 }>()
 
@@ -284,13 +285,14 @@ const {
 
 function handleSubmit() {
   const wasEditing = isEditing.value
+  const submittedType = draft.type
   const monthKey = submitTransaction()
 
   if (!monthKey) return
   if (wasEditing) {
     emit('updated', monthKey)
   } else {
-    emit('created', monthKey)
+    emit('created', monthKey, submittedType)
   }
 }
 </script>

@@ -1,7 +1,8 @@
-// Floating view selector: centered pill at the bottom of the page, next to the
-// floating add button. The sticky wrapper is click-through; only the pill
-// itself captures pointer events.
+// Floating view selector: centered high-contrast pill at the bottom of the
+// page, next to the floating add button. The sticky wrapper is click-through;
+// only the pill itself captures pointer events.
 .view-switcher-sticky {
+  z-index: 1990;
   padding-bottom: var(--mm-floating-bottom);
   pointer-events: none;
 }
@@ -9,50 +10,58 @@
 .view-switcher {
   display: inline-flex;
   align-items: center;
-  gap: 14px;
-  padding: 5px 12px;
-  border: 1px solid var(--mm-border-ink);
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1.5px solid var(--mm-float-border);
   border-radius: 999px;
-  background: var(--mm-surface);
-  box-shadow: var(--mm-shadow-float);
+  background: var(--mm-float-bg);
+  box-shadow: var(--mm-float-shadow);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   pointer-events: auto;
 }
 
 .view-switcher__button {
-  width: 46px;
-  height: 46px;
-  min-height: 46px;
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
   padding: 0;
   border-radius: 999px;
-  color: var(--mm-muted);
+  color: var(--mm-float-ink);
   transition:
     background-color 0.18s ease,
     color 0.18s ease,
-    transform 0.18s ease;
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .view-switcher__button :deep(.q-icon) {
-  font-size: 21px;
+  font-size: 23px;
 }
 
 .view-switcher__button:hover {
-  color: var(--mm-primary);
-  background: var(--mm-primary-soft);
+  color: var(--mm-float-ink-hover);
+  background: var(--mm-float-hover-bg);
 }
 
 .view-switcher__button:active {
-  transform: scale(0.96);
+  transform: scale(0.95);
+}
+
+.view-switcher__button:focus-visible {
+  outline: 2px solid var(--mm-float-active-bg);
+  outline-offset: 2px;
 }
 
 .view-switcher__button.is-active {
-  color: #ffffff;
-  background: var(--mm-primary-fill);
-  box-shadow: 0 10px 20px -12px rgba(15, 118, 110, 0.85);
+  color: var(--mm-float-active-ink);
+  background: var(--mm-float-active-bg);
+  box-shadow: 0 8px 18px -8px rgba(45, 212, 191, 0.72);
 }
 
 .view-switcher__button.is-active:hover {
-  color: #ffffff;
-  background: var(--mm-primary-fill);
+  color: var(--mm-float-active-ink);
+  background: var(--mm-float-active-bg);
 }
 
 @media (max-width: 520px) {
@@ -71,25 +80,34 @@
     justify-content: space-between;
     width: 100%;
     gap: 4px;
-    padding: 5px 8px;
-  }
-
-  .view-switcher__button {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
-  }
-}
-
-@media (max-width: 360px) {
-  .view-switcher {
     padding: 4px 6px;
   }
 
   .view-switcher__button {
-    width: 40px;
-    height: 40px;
-    min-height: 40px;
+    flex: 1 1 0;
+    max-width: 56px;
+    height: 48px;
+    min-height: 48px;
+  }
+}
+
+@media (max-width: 360px) {
+  .view-switcher-sticky.q-page-sticky {
+    padding-right: 84px;
+    padding-left: 12px;
+  }
+
+  .view-switcher {
+    padding: 4px 5px;
+  }
+
+  .view-switcher__button {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .view-switcher__button :deep(.q-icon) {
+    font-size: 21px;
   }
 }
 

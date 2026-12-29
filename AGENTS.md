@@ -72,7 +72,7 @@ Implemented and working:
   panels, dialogs, menus, calendars, floating controls, buttons, inputs,
   empty states, `ErrorNotFound`, and charts (including a bright dark-mode
   `CATEGORY_COLORS_DARK` palette in `src/constants/categoryColors.ts`).
-- Local user profile (`mm.profile.v1`, `{ name, icon, showCents }`) initialized
+- Local user profile (`mm.profile.v1`, `{ name, icon, showCents, showSplashIntro }`) initialized
   empty with the default avatar (`cool`). While the name is missing, a
   persistent onboarding dialog (`ProfileDialog`) blocks the app: it cannot be
   dismissed by ESC, backdrop, or close button, and only the `Get started` action
@@ -80,9 +80,16 @@ Implemented and working:
   modes let the user pick from 18 fun custom SVG avatar icons defined in
   `src/constants/profileIcons.ts`, separate from the category icon catalog.
   The badge falls back to `Personal` until a name is saved.
-- Theme-aware inline SVG app logo (`APP_LOGO_SVG` in `src/constants/logo.ts`)
-  rendered in the page heading without a framing border, adapting its palette
-  for both light and dark modes via CSS custom properties.
+- Theme-aware inline SVG app logo (`AppLogo.vue`, styled in
+  `src/css/components/app-logo.scss`, matching `APP_LOGO_SVG` in
+  `src/constants/logo.ts`) rendered in the page heading without a framing
+  border, adapting its palette for both light and dark modes via CSS custom
+  properties. When a new transaction is created via `TransactionDialog`, a
+  non-blocking centered overlay (`TransactionLogoOverlay.vue`, styled in
+  `src/css/components/transaction-logo-overlay.scss`) appears briefly in the
+  middle of the screen after the dialog closes: the mattress flap lifts and an
+  alternating coin or bill slides into the mattress for income, or out of it
+  for expenses (respecting `prefers-reduced-motion`).
 - **Session splash intro video** (`SplashIntro.vue`, styled in
   `src/css/components/splash-intro.scss`, mounted in `src/App.vue`): plays once
   per browser/app session (`sessionStorage` key `mm.splash.seen.v1`), choosing
@@ -99,8 +106,12 @@ Implemented and working:
   `prefers-reduced-motion` and includes `error` / autoplay-rejection / safety
   timeout fallbacks so the app never blocks. Copy lives under `splash.*` in
   `src/i18n/en.ts` and `src/i18n/es.ts`.
-- Floating action button (plus icon) in the bottom-right corner. It expands into
-  five actions: `New transaction`, `Transfer`, `Recurring`, `Categories`, and
+- Floating action button (plus icon) in the bottom-right corner (`58×58px`,
+  high-contrast `--mm-fab-bg`/`--mm-fab-ink` tokens: teal/white in light mode
+  and luminous teal/dark ink in dark mode). When expanded it shows a blurred
+  dimmed backdrop scrim (`quick-fab-backdrop`) and five `external-label`
+  circular actions (`48×48px` `.quick-fab__action` buttons with high-contrast
+  pill labels): `New transaction`, `Transfer`, `Recurring`, `Categories`, and
   `Export data`.
 - **Transfers between accounts** (`TransferDialog`, backed by
   `useTransferDialog.ts` and `transferBetweenAccounts()` in
@@ -158,9 +169,13 @@ Implemented and working:
 - Activity rows include category icon, category, date, type, edit (pencil), and delete support.
 - Floating dashboard view selector centered at the bottom of the page, next to
   the add FAB: four icon buttons (`receipt_long` Activity, `pie_chart` By
-  category, `show_chart` Daily spending, `bar_chart` 6-month trend). The
-  selected view is stored in `mm.view.v1` and survives reloads; `Activity` is
-  the default. Both the FAB and the view switcher share the
+  category, `show_chart` Daily spending, `bar_chart` 6-month trend) inside an
+  elevated high-contrast pill (`--mm-float-bg`, `--mm-float-border`,
+  `--mm-float-ink`, `--mm-float-active-bg` `#2dd4bf` with `#052e2b` icon,
+  `backdrop-filter: blur(14px)`), sized at `48×48px` (`44px` on `≤360px`) with
+  `23px` icons so it remains unmistakable over cards in both light and dark
+  modes. The selected view is stored in `mm.view.v1` and survives reloads;
+  `Activity` is the default. Both the FAB and the view switcher share the
   `--mm-floating-bottom` clearance token (`max(56px, calc(20px + env(safe-area-inset-bottom, 0px)))`)
   so they sit comfortably above Android 3-button navigation bars and device safe
   areas without double-adding insets; their sticky wrappers are click-through.
@@ -245,6 +260,7 @@ src/
   components/AccountDialog.vue
   components/AccountSwitcher.vue
   components/ActivityPanel.vue
+  components/AppLogo.vue
   components/CategoryDialog.vue
   components/CategoryManagerDialog.vue
   components/DailySpendingPanel.vue
@@ -257,6 +273,7 @@ src/
   components/ProfileDialog.vue
   components/SpendingBreakdownPanel.vue
   components/TransactionDialog.vue
+  components/TransactionLogoOverlay.vue
   components/ViewSwitcher.vue
   composables/useAccountDialog.ts
   composables/useActiveView.ts
@@ -281,6 +298,7 @@ src/
   css/components/account-dialog.scss
   css/components/account-switcher.scss
   css/components/activity-panel.scss
+  css/components/app-logo.scss
   css/components/category-dialog.scss
   css/components/category-manager-dialog.scss
   css/components/daily-spending.scss
@@ -293,6 +311,7 @@ src/
   css/components/profile-dialog.scss
   css/components/spending-breakdown.scss
   css/components/transaction-dialog.scss
+  css/components/transaction-logo-overlay.scss
   css/components/view-switcher.scss
   css/layouts/main-layout.scss
   css/pages/index-page.scss

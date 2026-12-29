@@ -4,11 +4,7 @@
       <header id="overview" class="page-heading">
         <div class="page-heading__brand">
           <h1 class="page-title">
-            <span
-              class="page-title__logo"
-              aria-hidden="true"
-              v-html="APP_LOGO_SVG"
-            />
+            <AppLogo />
             <span class="page-title__text">{{ t('app.title') }}</span>
           </h1>
           <span class="eyebrow page-heading__eyebrow">{{
@@ -233,6 +229,15 @@
 
     <ViewSwitcher />
 
+    <transition name="quick-fab-fade">
+      <div
+        v-if="isQuickActionsOpen"
+        class="quick-fab-backdrop"
+        aria-hidden="true"
+        @click="isQuickActionsOpen = false"
+      />
+    </transition>
+
     <q-page-sticky
       position="bottom-right"
       :offset="[20, 0]"
@@ -242,16 +247,16 @@
         v-model="isQuickActionsOpen"
         vertical-actions-align="right"
         direction="up"
-        color="primary"
         icon="add"
         active-icon="close"
-        size="lg"
+        padding="0"
         class="quick-fab"
         :aria-label="t('overview.quickActionsAria')"
       >
         <q-fab-action
           class="quick-fab__action"
           icon="receipt_long"
+          external-label
           :label="t('overview.newTransaction')"
           label-position="left"
           @click="handleNewTransaction"
@@ -260,6 +265,7 @@
         <q-fab-action
           class="quick-fab__action"
           icon="swap_horiz"
+          external-label
           :label="t('overview.transfer')"
           label-position="left"
           @click="handleTransfer"
@@ -268,6 +274,7 @@
         <q-fab-action
           class="quick-fab__action"
           icon="autorenew"
+          external-label
           :label="t('overview.recurring')"
           label-position="left"
           @click="handleManageRecurring"
@@ -276,6 +283,7 @@
         <q-fab-action
           class="quick-fab__action"
           icon="category"
+          external-label
           :label="t('overview.categories')"
           label-position="left"
           @click="handleManageCategories"
@@ -284,6 +292,7 @@
         <q-fab-action
           class="quick-fab__action"
           icon="file_download"
+          external-label
           :label="t('overview.exportData')"
           label-position="left"
           @click="handleExportData"
@@ -291,7 +300,11 @@
       </q-fab>
     </q-page-sticky>
 
-    <TransactionDialog @created="selectMonth" @updated="selectMonth" />
+    <TransactionDialog
+      @created="handleTransactionCreated"
+      @updated="selectMonth"
+    />
+    <TransactionLogoOverlay ref="logoOverlayRef" />
     <TransferDialog @transferred="selectMonth" />
     <RecurringManagerDialog />
     <RecurringDialog />
@@ -319,6 +332,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import AccountDialog from '@/components/AccountDialog.vue'
 import AccountSwitcher from '@/components/AccountSwitcher.vue'
 import ActivityPanel from '@/components/ActivityPanel.vue'
+import AppLogo from '@/components/AppLogo.vue'
 import CategoryDialog from '@/components/CategoryDialog.vue'
 import CategoryManagerDialog from '@/components/CategoryManagerDialog.vue'
 import DailySpendingPanel from '@/components/DailySpendingPanel.vue'
@@ -330,6 +344,7 @@ import RecurringDialog from '@/components/RecurringDialog.vue'
 import RecurringManagerDialog from '@/components/RecurringManagerDialog.vue'
 import SpendingBreakdownPanel from '@/components/SpendingBreakdownPanel.vue'
 import TransactionDialog from '@/components/TransactionDialog.vue'
+import TransactionLogoOverlay from '@/components/TransactionLogoOverlay.vue'
 import TransferDialog from '@/components/TransferDialog.vue'
 import ViewSwitcher from '@/components/ViewSwitcher.vue'
 import { useActiveView } from '@/composables/useActiveView'
@@ -344,7 +359,6 @@ import { useTransactionDialog } from '@/composables/useTransactionDialog'
 import { useTransferDialog } from '@/composables/useTransferDialog'
 import type { Account, Transaction, TransactionType } from '@/types/transaction'
 import { formatCurrency, formatMonthLabel } from '@/utils/format'
-import { APP_LOGO_SVG } from '@/constants/logo'
 
 const { t } = useI18n()
 
@@ -377,6 +391,9 @@ const { selectedMonth, selectMonth } = useSelectedMonth()
 const { draft, openTransactionDialog, openEditTransaction } =
   useTransactionDialog()
 
+const logoOverlayRef = ref<InstanceType<typeof TransactionLogoOverlay> | null>(
+  null
+)
 const isQuickActionsOpen = ref(false)
 const transactionToDelete = ref<Transaction | null>(null)
 const accountToDelete = ref<Account | null>(null)
@@ -449,6 +466,11 @@ watch(currentAccountId, () => {
 watch(activeView, () => {
   isQuickActionsOpen.value = false
 })
+
+function handleTransactionCreated(monthKey: string, type: TransactionType) {
+  selectMonth(monthKey)
+  logoOverlayRef.value?.play(type)
+}
 
 function handleNewTransaction() {
   isQuickActionsOpen.value = false

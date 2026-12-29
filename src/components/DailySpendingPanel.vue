@@ -24,26 +24,22 @@
     </div>
 
     <template v-if="hasData">
-      <div class="daily-summary">
+      <div class="daily-summary" :class="summaryDensityClass">
         <div class="daily-summary__item">
           <span class="daily-summary__label">{{ t('daily.totalSpent') }}</span>
-          <span class="daily-summary__value">{{ formatCurrency(total) }}</span>
+          <span class="daily-summary__value">{{ totalText }}</span>
         </div>
 
         <div class="daily-summary__item">
           <span class="daily-summary__label">{{
             t('daily.dailyAverage')
           }}</span>
-          <span class="daily-summary__value">{{
-            formatCurrency(dailyAverage)
-          }}</span>
+          <span class="daily-summary__value">{{ averageText }}</span>
         </div>
 
         <div class="daily-summary__item">
           <span class="daily-summary__label">{{ t('daily.peakDay') }}</span>
-          <span class="daily-summary__value">{{
-            peakPoint ? formatCurrency(peakPoint.expense) : formatCurrency(0)
-          }}</span>
+          <span class="daily-summary__value">{{ peakText }}</span>
           <span v-if="peakPoint" class="daily-summary__meta">
             {{ formatDayLabel(peakPoint.date) }}
           </span>
@@ -300,6 +296,25 @@ const peakPoint = computed(() => {
 
 const hasData = computed(() => peakPoint.value !== null)
 
+const totalText = computed(() => formatCurrency(total.value))
+const averageText = computed(() => formatCurrency(dailyAverage.value))
+const peakText = computed(() =>
+  peakPoint.value ? formatCurrency(peakPoint.value.expense) : formatCurrency(0)
+)
+
+const summaryDensityClass = computed(() => {
+  const maxLength = Math.max(
+    totalText.value.length,
+    averageText.value.length,
+    peakText.value.length
+  )
+
+  if (maxLength >= 12) return 'is-stacked'
+  if (maxLength >= 11) return 'is-dense'
+  if (maxLength >= 9) return 'is-compact'
+  return ''
+})
+
 /** Rounds a value up to a readable axis step (1, 2, 2.5, 5 or 10 times a power of ten). */
 function niceStep(value: number) {
   if (!Number.isFinite(value) || value <= 0) return 1
@@ -482,12 +497,14 @@ const tipStyle = computed(() => {
   const point = selectedPoint.value
   if (!point) return {}
 
+  const leftRatio = Math.min(1, Math.max(0, (point.x - PLOT_LEFT) / PLOT_WIDTH))
   const left = (point.x / VIEW_WIDTH) * 100
   const top = (point.y / VIEW_HEIGHT) * 100
 
   return {
-    left: `clamp(64px, ${left}%, calc(100% - 64px))`,
-    top: `${top}%`
+    left: `${left}%`,
+    top: `${top}%`,
+    transform: `translate(${-leftRatio * 100}%, calc(-100% - 10px))`
   }
 })
 
