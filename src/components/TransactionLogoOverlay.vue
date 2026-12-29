@@ -78,4 +78,3 @@ defineExpose({ play })
   lang="scss"
   src="../css/components/transaction-logo-overlay.scss"
 ></style>
-

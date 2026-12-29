@@ -1,0 +1,219 @@
+// Styles for AccountStrip.vue: paneled horizontal account strip aligned with
+// the shared .panel surface system.
+
+.account-strip {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: clamp(14px, 3vw, 18px) clamp(16px, 3.5vw, 22px);
+}
+
+.account-strip__head {
+  align-items: center;
+  gap: 12px;
+}
+
+.account-strip__heading {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.account-strip__total {
+  margin: 0;
+  color: var(--mm-muted);
+  font-size: 0.78rem;
+  line-height: 1.25;
+}
+
+.account-strip__total-amount {
+  color: var(--mm-ink);
+  font-family: var(--mm-font-mono);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.account-strip__total-amount.is-negative {
+  color: var(--mm-expense);
+}
+
+.account-strip__manage {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 11px;
+  background: var(--mm-surface-subtle);
+  color: var(--mm-ink-secondary);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    color 0.16s ease,
+    border-color 0.16s ease,
+    background-color 0.16s ease;
+}
+
+.account-strip__manage:hover {
+  border-color: var(--mm-primary-border);
+  color: var(--mm-primary);
+  background: var(--mm-primary-soft);
+}
+
+.account-strip__manage:focus-visible {
+  outline: 2px solid var(--mm-primary);
+  outline-offset: 2px;
+}
+
+.account-strip__scroller {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.account-strip__scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.account-strip__card,
+.account-strip__add {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  height: 54px;
+  padding: 0 14px 0 10px;
+  border-radius: 14px;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.14s ease;
+}
+
+.account-strip__card {
+  min-width: 148px;
+  max-width: 220px;
+  border: 1px solid var(--mm-border-ink);
+  background: var(--mm-surface-subtle);
+  color: var(--mm-ink);
+}
+
+.account-strip__card:hover {
+  border-color: var(--mm-primary-border);
+  background: var(--mm-surface-active);
+}
+
+.account-strip__card:active,
+.account-strip__add:active {
+  transform: scale(0.985);
+}
+
+.account-strip__card:focus-visible,
+.account-strip__add:focus-visible {
+  outline: 2px solid var(--mm-primary);
+  outline-offset: 2px;
+}
+
+.account-strip__card.is-active {
+  border-color: var(--mm-primary);
+  background: var(--mm-primary-soft);
+}
+
+.account-strip__icon,
+.account-strip__add-icon {
+  display: inline-grid;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 10px;
+}
+
+.account-strip__icon {
+  background: var(--mm-surface);
+  color: var(--mm-muted);
+}
+
+.account-strip__card.is-active .account-strip__icon {
+  background: var(--mm-primary);
+  color: #ffffff;
+}
+
+.account-strip__icon :deep(svg) {
+  display: block;
+  width: 17px;
+  height: 17px;
+}
+
+.account-strip__info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.account-strip__name {
+  overflow: hidden;
+  color: var(--mm-ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-strip__card.is-active .account-strip__name {
+  color: var(--mm-primary);
+}
+
+.account-strip__balance {
+  color: var(--mm-muted);
+  font-family: var(--mm-font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.account-strip__card.is-active .account-strip__balance {
+  color: var(--mm-ink);
+}
+
+.account-strip__balance.is-negative,
+.account-strip__card.is-active .account-strip__balance.is-negative {
+  color: var(--mm-expense);
+}
+
+.account-strip__add {
+  border: 1px dashed var(--mm-border-ink);
+  background: transparent;
+  color: var(--mm-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.account-strip__add:hover {
+  border-color: var(--mm-primary);
+  background: var(--mm-primary-soft);
+}
+
+.account-strip__add-icon {
+  background: var(--mm-primary-soft);
+  color: var(--mm-primary);
+}
+
+.account-strip__add-label {
+  white-space: nowrap;
+}

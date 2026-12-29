@@ -20,108 +20,31 @@
         </div>
       </header>
 
+      <AccountStrip />
+
       <section
         class="balance-card"
-        :class="{ 'is-peeking': isPeekingAllAccounts }"
-        :aria-label="
-          isPeekingAllAccounts
-            ? t('overview.allAccountsTotal')
-            : t('overview.totalBalanceAria', { account: accountLabel })
-        "
+        :aria-label="t('overview.totalBalanceAria', { account: accountLabel })"
       >
         <div class="balance-card__top">
           <div class="balance-card__heading">
             <span class="balance-card__icon">
-              <q-icon
-                :name="
-                  isPeekingAllAccounts
-                    ? 'account_balance'
-                    : 'account_balance_wallet'
-                "
-                size="20px"
-              />
+              <q-icon name="account_balance_wallet" size="20px" />
             </span>
             <div>
               <p class="balance-card__label">
-                {{
-                  isPeekingAllAccounts
-                    ? t('overview.allAccountsTotal')
-                    : t('overview.totalBalance')
-                }}
+                {{ t('overview.totalBalance') }}
               </p>
               <p class="balance-card__caption">
-                {{
-                  isPeekingAllAccounts
-                    ? t('overview.allAccountsCount', { count: accounts.length })
-                    : t('overview.allTimeBalanceIn', { account: accountLabel })
-                }}
+                {{ t('overview.allTimeBalanceIn', { account: accountLabel }) }}
               </p>
             </div>
           </div>
-
-          <AccountSwitcher @delete="requestAccountDelete" />
         </div>
 
-        <div
-          class="balance-card__hold-area"
-          :class="{ 'is-holdable': hasMultipleAccounts }"
-          :role="hasMultipleAccounts ? 'button' : undefined"
-          :tabindex="hasMultipleAccounts ? 0 : undefined"
-          :aria-label="
-            hasMultipleAccounts
-              ? t('overview.allAccountsPeekAria', {
-                  amount: formatCurrency(totalAllAccountsBalance)
-                })
-              : undefined
-          "
-          @pointerdown="startBalancePeek"
-          @pointerup="endBalancePeek"
-          @pointerleave="endBalancePeek"
-          @pointercancel="endBalancePeek"
-          @contextmenu.prevent
-          @keydown.space.prevent="showBalancePeekNow"
-          @keydown.enter.prevent="showBalancePeekNow"
-          @keyup.space="endBalancePeek"
-          @keyup.enter="endBalancePeek"
-          @blur="endBalancePeek"
-        >
-          <div class="balance-card__amount-row">
-            <p
-              class="balance-card__amount"
-              :class="{ 'is-negative': displayedBalance < 0 }"
-            >
-              {{ formatCurrency(displayedBalance) }}
-            </p>
-
-            <span
-              v-if="hasMultipleAccounts && !isPeekingAllAccounts"
-              class="balance-card__hint"
-              aria-hidden="true"
-            >
-              <q-icon name="touch_app" size="14px" />
-              <span>{{ t('overview.holdForTotal') }}</span>
-            </span>
-          </div>
-
-          <div
-            v-if="isPeekingAllAccounts && hasMultipleAccounts"
-            class="balance-card__breakdown"
-          >
-            <div
-              v-for="item in accountBreakdown"
-              :key="item.id"
-              class="balance-card__breakdown-pill"
-            >
-              <span class="balance-card__breakdown-name">{{ item.name }}</span>
-              <span
-                class="balance-card__breakdown-amount"
-                :class="{ 'is-negative': item.balance < 0 }"
-              >
-                {{ formatCurrency(item.balance) }}
-              </span>
-            </div>
-          </div>
-        </div>
+        <p class="balance-card__amount" :class="{ 'is-negative': balance < 0 }">
+          {{ formatCurrency(balance) }}
+        </p>
       </section>
 
       <section class="summary-grid">
@@ -273,6 +196,15 @@
 
         <q-fab-action
           class="quick-fab__action"
+          icon="account_balance_wallet"
+          external-label
+          :label="t('overview.accounts')"
+          label-position="left"
+          @click="handleManageAccounts"
+        />
+
+        <q-fab-action
+          class="quick-fab__action"
           icon="autorenew"
           external-label
           :label="t('overview.recurring')"
@@ -310,6 +242,7 @@
     <RecurringDialog />
     <CategoryManagerDialog />
     <CategoryDialog />
+    <AccountManagerDialog @delete="requestAccountDelete" />
     <AccountDialog />
     <ExportDialog />
 
@@ -328,9 +261,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import AccountDialog from '@/components/AccountDialog.vue'
-import AccountSwitcher from '@/components/AccountSwitcher.vue'
+import AccountManagerDialog from '@/components/AccountManagerDialog.vue'
+import AccountStrip from '@/components/AccountStrip.vue'
 import ActivityPanel from '@/components/ActivityPanel.vue'
 import AppLogo from '@/components/AppLogo.vue'
 import CategoryDialog from '@/components/CategoryDialog.vue'
@@ -347,6 +281,7 @@ import TransactionDialog from '@/components/TransactionDialog.vue'
 import TransactionLogoOverlay from '@/components/TransactionLogoOverlay.vue'
 import TransferDialog from '@/components/TransferDialog.vue'
 import ViewSwitcher from '@/components/ViewSwitcher.vue'
+import { useAccountDialog } from '@/composables/useAccountDialog'
 import { useActiveView } from '@/composables/useActiveView'
 import { useCategoryDialog } from '@/composables/useCategoryDialog'
 import { useExportDialog } from '@/composables/useExportDialog'
@@ -363,12 +298,9 @@ import { formatCurrency, formatMonthLabel } from '@/utils/format'
 const { t } = useI18n()
 
 const {
-  accounts,
   currentAccount,
   currentAccountId,
   balance,
-  totalAllAccountsBalance,
-  getAccountBalance,
   getMonthTotals,
   getTransactionsByMonth,
   removeTransaction,
@@ -376,6 +308,8 @@ const {
 } = useMoneyManager()
 
 const { openTransferDialog } = useTransferDialog()
+
+const { openAccountManager } = useAccountDialog()
 
 const { openCategoryManager } = useCategoryDialog()
 
@@ -397,54 +331,6 @@ const logoOverlayRef = ref<InstanceType<typeof TransactionLogoOverlay> | null>(
 const isQuickActionsOpen = ref(false)
 const transactionToDelete = ref<Transaction | null>(null)
 const accountToDelete = ref<Account | null>(null)
-const isPeekingAllAccounts = ref(false)
-let peekTimer: number | null = null
-
-const hasMultipleAccounts = computed(() => accounts.value.length > 1)
-
-const displayedBalance = computed(() =>
-  isPeekingAllAccounts.value && hasMultipleAccounts.value
-    ? totalAllAccountsBalance.value
-    : balance.value
-)
-
-const accountBreakdown = computed(() =>
-  accounts.value.map(account => ({
-    id: account.id,
-    name: account.name,
-    balance: getAccountBalance(account.id)
-  }))
-)
-
-function clearPeekTimer() {
-  if (peekTimer !== null) {
-    window.clearTimeout(peekTimer)
-    peekTimer = null
-  }
-}
-
-function startBalancePeek() {
-  if (!hasMultipleAccounts.value) return
-  clearPeekTimer()
-  peekTimer = window.setTimeout(() => {
-    isPeekingAllAccounts.value = true
-  }, 160)
-}
-
-function showBalancePeekNow() {
-  if (!hasMultipleAccounts.value) return
-  clearPeekTimer()
-  isPeekingAllAccounts.value = true
-}
-
-function endBalancePeek() {
-  clearPeekTimer()
-  isPeekingAllAccounts.value = false
-}
-
-onBeforeUnmount(() => {
-  clearPeekTimer()
-})
 
 const selectedMonthLabel = computed(() => formatMonthLabel(selectedMonth.value))
 
@@ -485,6 +371,11 @@ function handleTransfer() {
 function handleOpenTransaction(type: TransactionType) {
   isQuickActionsOpen.value = false
   openTransactionDialog(type)
+}
+
+function handleManageAccounts() {
+  isQuickActionsOpen.value = false
+  openAccountManager()
 }
 
 function handleManageRecurring() {

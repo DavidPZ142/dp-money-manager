@@ -1,0 +1,236 @@
+// Styles for AccountManagerDialog.vue: overview of all accounts and account CRUD.
+
+.account-manager {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 460px);
+  max-height: min(88vh, 680px);
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 22px;
+}
+
+.account-manager__head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+}
+
+.account-manager__title {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.account-manager__subtitle {
+  margin: 2px 0 0;
+  color: var(--mm-muted);
+  font-size: 0.76rem;
+}
+
+.account-manager__summary-wrap {
+  flex: 0 0 auto;
+  padding-top: 0;
+  padding-bottom: 10px;
+}
+
+.account-manager__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 16px;
+  background: var(--mm-surface-subtle);
+}
+
+.account-manager__summary-main {
+  min-width: 0;
+}
+
+.account-manager__summary-label {
+  margin: 0;
+  color: var(--mm-muted);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.account-manager__summary-amount {
+  margin: 4px 0 0;
+  color: var(--mm-ink);
+  font-family: var(--mm-font-mono);
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.account-manager__summary-amount.is-negative {
+  color: var(--mm-expense);
+}
+
+.account-manager__summary-count {
+  margin: 3px 0 0;
+  color: var(--mm-muted);
+  font-size: 0.74rem;
+}
+
+.account-manager__transfer-btn {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border: 1px solid var(--mm-border-ink);
+  border-radius: 10px;
+  background: var(--mm-surface);
+  color: var(--mm-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.account-manager__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-top: 4px;
+  padding-bottom: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.account-manager__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-manager__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 6px;
+  border: 1px solid var(--mm-border);
+  border-radius: 14px;
+  background: var(--mm-surface);
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease;
+}
+
+.account-manager__item.is-active {
+  border-color: var(--mm-primary);
+  background: var(--mm-primary-soft);
+}
+
+.account-manager__select {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-manager__select:focus-visible {
+  outline: 2px solid var(--mm-primary);
+  outline-offset: 2px;
+}
+
+.account-manager__meta {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.account-manager__name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.account-manager__name {
+  overflow: hidden;
+  color: var(--mm-ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-manager__item.is-active .account-manager__name {
+  color: var(--mm-primary);
+}
+
+.account-manager__badge {
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--mm-primary);
+  color: #ffffff;
+  font-size: 0.64rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.account-manager__details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  color: var(--mm-muted);
+  font-size: 0.74rem;
+}
+
+.account-manager__balance {
+  color: var(--mm-ink-secondary);
+  font-family: var(--mm-font-mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.account-manager__balance.is-negative {
+  color: var(--mm-expense);
+}
+
+.account-manager__sep {
+  opacity: 0.55;
+}
+
+.account-manager__row-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+}
+
+.account-manager__action {
+  color: var(--mm-muted);
+}
+
+.account-manager__action:hover {
+  color: var(--mm-ink);
+}
+
+.account-manager__action--delete:hover {
+  color: var(--mm-expense);
+}
+
+.account-manager__actions {
+  flex: 0 0 auto;
+  padding: 10px 16px 16px;
+  border-top: 1px solid var(--mm-border);
+}

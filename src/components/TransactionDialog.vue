@@ -29,24 +29,6 @@
       </q-card-section>
 
       <q-card-section class="transaction-dialog__body">
-        <div v-if="currentAccount" class="transaction-dialog__account">
-          <span
-            class="category-icon category-icon--small"
-            aria-hidden="true"
-            v-html="getCategoryIcon(currentAccount.icon).svg"
-          />
-          <span>
-            {{
-              isEditing
-                ? t('transactionDialog.editingIn')
-                : t('transactionDialog.addingTo')
-            }}
-            <strong class="transaction-dialog__account-name">{{
-              currentAccount.name
-            }}</strong>
-          </span>
-        </div>
-
         <form
           class="quick-form quick-form--dialog"
           novalidate
@@ -85,6 +67,53 @@
               {{ t('common.expense') }}
             </button>
           </div>
+
+          <q-select
+            v-model="draft.accountId"
+            class="field"
+            outlined
+            :options="accountOptions"
+            :label="t('transactionDialog.account')"
+            option-label="name"
+            option-value="id"
+            emit-value
+            map-options
+            behavior="menu"
+            popup-content-class="field-menu"
+          >
+            <template #option="scope">
+              <q-item v-bind="scope.itemProps">
+                <q-item-section avatar class="category-option__avatar">
+                  <span
+                    class="category-icon"
+                    aria-hidden="true"
+                    v-html="getCategoryIcon(scope.opt.icon).svg"
+                  />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>{{ scope.opt.name }}</q-item-label>
+                  <q-item-label
+                    caption
+                    class="account-option__balance"
+                    :class="{ 'is-negative': scope.opt.balance < 0 }"
+                  >
+                    {{ formatCurrency(scope.opt.balance) }}
+                  </q-item-label>
+                </q-item-section>
+              </q-item>
+            </template>
+
+            <template #selected-item>
+              <div v-if="selectedAccount" class="category-selected">
+                <span
+                  class="category-icon category-icon--small"
+                  aria-hidden="true"
+                  v-html="getCategoryIcon(selectedAccount.icon).svg"
+                />
+                <span>{{ selectedAccount.name }}</span>
+              </div>
+            </template>
+          </q-select>
 
           <q-input
             v-model="draft.title"
@@ -255,12 +284,14 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { getCategoryIcon } from '@/constants/categoryIcons'
 import { useCategoryDialog } from '@/composables/useCategoryDialog'
 import { useI18n } from '@/composables/useI18n'
 import { useMoneyManager } from '@/composables/useMoneyManager'
 import { useTransactionDialog } from '@/composables/useTransactionDialog'
 import { todayISO } from '@/utils/date'
+import { formatCurrency } from '@/utils/format'
 import type { TransactionType } from '@/types/transaction'
 
 const emit = defineEmits<{
@@ -269,7 +300,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const { currentAccount } = useMoneyManager()
+const { accounts, getAccountBalance } = useMoneyManager()
 const { openCategoryDialog, openCategoryManager } = useCategoryDialog()
 
 const {
@@ -279,9 +310,17 @@ const {
   isDraftValid,
   categoryOptions,
   selectedCategory,
+  selectedAccount,
   setAmount,
   submitTransaction
 } = useTransactionDialog()
+
+const accountOptions = computed(() =>
+  accounts.value.map(account => ({
+    ...account,
+    balance: getAccountBalance(account.id)
+  }))
+)
 
 function handleSubmit() {
   const wasEditing = isEditing.value

@@ -146,6 +146,8 @@
 }
 
 .account-menu__footer {
+  display: grid;
+  gap: 2px;
   padding: 6px;
   border-top: 1px solid var(--mm-border);
 }
@@ -155,5 +157,13 @@
   border-radius: 10px;
   color: var(--mm-primary);
   font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.account-menu__manage {
+  width: 100%;
+  border-radius: 10px;
+  color: var(--mm-muted);
+  font-size: 0.78rem;
   font-weight: 600;
 }

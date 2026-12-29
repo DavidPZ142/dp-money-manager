@@ -92,6 +92,14 @@
             class="account-menu__create"
             @click="handleCreate"
           />
+          <q-btn
+            flat
+            no-caps
+            icon="tune"
+            :label="t('accounts.manageAccounts')"
+            class="account-menu__manage"
+            @click="handleManage"
+          />
         </div>
       </q-menu>
     </q-btn>
@@ -121,7 +129,8 @@ const {
   getAccountBalance,
   selectAccount
 } = useMoneyManager()
-const { openCreateAccount, openEditAccount } = useAccountDialog()
+const { openCreateAccount, openEditAccount, openAccountManager } =
+  useAccountDialog()
 
 const isMenuOpen = ref(false)
 
@@ -147,6 +156,11 @@ function handleSelect(id: number) {
 function handleCreate() {
   isMenuOpen.value = false
   openCreateAccount()
+}
+
+function handleManage() {
+  isMenuOpen.value = false
+  openAccountManager()
 }
 
 function handleEdit(id: number) {

@@ -1,6 +1,6 @@
 # Money Manager - Project guide for agents
 
-> Last updated: 2026-12-28
+> Last updated: 2026-12-29
 > Status: functional local-first base, verified, with full English/Spanish i18n,
 > browser/device persistence, multiple accounts, full JSON backup/restore from
 > Profile, transaction export (CSV/JSON), and four dashboard views (activity
@@ -109,10 +109,10 @@ Implemented and working:
 - Floating action button (plus icon) in the bottom-right corner (`58×58px`,
   high-contrast `--mm-fab-bg`/`--mm-fab-ink` tokens: teal/white in light mode
   and luminous teal/dark ink in dark mode). When expanded it shows a blurred
-  dimmed backdrop scrim (`quick-fab-backdrop`) and five `external-label`
+  dimmed backdrop scrim (`quick-fab-backdrop`) and six `external-label`
   circular actions (`48×48px` `.quick-fab__action` buttons with high-contrast
-  pill labels): `New transaction`, `Transfer`, `Recurring`, `Categories`, and
-  `Export data`.
+  pill labels): `New transaction`, `Transfer`, `Accounts`, `Recurring`,
+  `Categories`, and `Export data`.
 - **Transfers between accounts** (`TransferDialog`, backed by
   `useTransferDialog.ts` and `transferBetweenAccounts()` in
   `useMoneyManager.ts`): moves money from one account to another by recording a
@@ -120,11 +120,6 @@ Implemented and working:
   account using a `transfer`-icon category (auto-created per type if missing).
   Shows live post-transfer balance previews, a one-tap account swap button,
   optional note, and date picker.
-- **Hold-to-view total balance widget**: on the `balance-card`, when more than
-  one account exists, pressing and holding the balance area (or holding
-  `Space`/`Enter` when focused) temporarily reveals the combined balance across
-  all accounts (`totalAllAccountsBalance`) along with a per-account breakdown
-  strip. Releasing returns to the active account balance.
 - **Recurring transactions** (`RecurringManagerDialog`, `RecurringDialog`,
   `DeleteRecurringDialog`, backed by `useRecurringTransactions.ts` and
   `mm.recurring.v1`): users can define income or expense rules with description,
@@ -139,11 +134,24 @@ Implemented and working:
 - Quick form to add or edit income or expenses, inside a `New transaction` /
   `Edit transaction` modal opened from the floating action menu, by tapping the
   Income/Expenses summary cards (preselected to that type), or via the edit
-  pencil icon on an activity row. The Amount input formats thousands with commas
-  as you type (e.g. `1,000`, `1,000,000`). The form is no longer an inline panel
-  on the page.
-- All-time total balance card aligned with the same surface/border/icon system as other summary components. It no longer lists income/expenses under a separator. The card shows the active account name in its caption and its top-right corner holds the account switcher chip (replacing the old "All time" dot pill).
-- Multiple accounts: the account chip opens a menu listing every account with its icon, name, and all-time balance. From the menu the user can switch account, create a new account (name + icon from the in-app catalog), edit any account's name/icon, and delete non-default accounts. The default account (`Main account`, icon `wallet`, id 1) always exists and cannot be deleted, but it can be renamed and re-iconized.
+  pencil icon on an activity row. Includes an Account selector (preselected to
+  the active account, allowing users to record directly into another account or
+  move an edited transaction between accounts). The Amount input formats
+  thousands with commas as you type (e.g. `1,000`, `1,000,000`). The form is no
+  longer an inline panel on the page.
+- **Horizontal account strip (`AccountStrip.vue`)** styled as a `.panel` card
+  positioned above the `balance-card`: displays every account as a uniform
+  one-tap card (`54px` height, `14px` radius) with its icon, name, and all-time
+  balance, a matching `+ New account` dashed button at the end, the combined
+  total across accounts in the panel header when more than one account exists,
+  and a `Manage` button that opens `AccountManagerDialog`.
+- **Account manager dialog (`AccountManagerDialog.vue`)**, opened from the FAB
+  (`Accounts`) or the `Manage` button on `AccountStrip`: displays the combined
+  balance across all accounts, a quick `Transfer` button (when 2+ accounts
+  exist), every account with its balance, transaction count, `Active` badge,
+  and edit/delete actions, plus a `+ New account` primary button.
+- All-time total balance card aligned with the same surface/border/icon system as other summary components. It no longer lists income/expenses under a separator or duplicates the account switcher chip, showing the active account name in its caption.
+- Multiple accounts: users can switch, create, edit, and delete accounts from `AccountStrip` and `AccountManagerDialog`. The default account (`Main account`, icon `wallet`, id 1) always exists and cannot be deleted, but it can be renamed and re-iconized.
 - Deleting an account opens a confirmation dialog with the account preview, its transaction count and all-time balance, a warning that all its transactions will be permanently deleted, and `Cancel` / `Delete account` actions. Nothing is removed until `Delete account` is pressed. Deleting the active account falls back to the default account.
 - Creating an account creates its empty transaction list in storage immediately, selects it, and shows the empty state until transactions are added.
 - Month selector (`MonthSwitcher.vue`, backed by `useSelectedMonth.ts`) in the
@@ -258,6 +266,8 @@ src/
   App.vue
   boot/.gitkeep
   components/AccountDialog.vue
+  components/AccountManagerDialog.vue
+  components/AccountStrip.vue
   components/AccountSwitcher.vue
   components/ActivityPanel.vue
   components/AppLogo.vue
@@ -296,6 +306,8 @@ src/
   i18n/types.ts
   css/app.scss
   css/components/account-dialog.scss
+  css/components/account-manager-dialog.scss
+  css/components/account-strip.scss
   css/components/account-switcher.scss
   css/components/activity-panel.scss
   css/components/app-logo.scss

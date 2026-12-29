@@ -984,12 +984,22 @@ export function useMoneyManager() {
     return { monthKey: monthKeyFromEpoch(date) }
   }
 
-  function updateTransaction(id: number, draft: TransactionDraft) {
-    const list = transactionsByAccount.value[currentAccountId.value]
+  function updateTransaction(
+    id: number,
+    draft: TransactionDraft,
+    targetAccountId?: number
+  ) {
+    const sourceAccountId = currentAccountId.value
+    const list = transactionsByAccount.value[sourceAccountId]
     if (!list) return false
 
     const index = list.findIndex(transaction => transaction.id === id)
     if (index === -1) return false
+
+    const destinationAccountId = targetAccountId ?? sourceAccountId
+    if (!accounts.value.some(account => account.id === destinationAccountId)) {
+      return false
+    }
 
     const existing = list[index]
     const title = draft.title.trim()
@@ -1023,7 +1033,17 @@ export function useMoneyManager() {
     }
 
     list.splice(index, 1)
-    list.splice(findInsertIndex(list, updated), 0, updated)
+
+    if (destinationAccountId === sourceAccountId) {
+      list.splice(findInsertIndex(list, updated), 0, updated)
+    } else {
+      const targetList = transactionsByAccount.value[destinationAccountId]
+      if (targetList) {
+        targetList.splice(findInsertIndex(targetList, updated), 0, updated)
+      } else {
+        transactionsByAccount.value[destinationAccountId] = [updated]
+      }
+    }
 
     return true
   }

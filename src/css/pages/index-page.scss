@@ -87,18 +87,6 @@
   color: var(--mm-ink);
   background: var(--mm-balance-bg);
   box-shadow: var(--mm-shadow);
-  transition:
-    border-color 0.18s ease,
-    box-shadow 0.18s ease,
-    transform 0.18s ease;
-}
-
-.balance-card.is-peeking {
-  border-color: var(--mm-primary);
-  box-shadow:
-    0 0 0 3px var(--mm-primary-soft),
-    var(--mm-shadow);
-  transform: scale(0.992);
 }
 
 .balance-card::before {
@@ -158,33 +146,8 @@
   line-height: 1.4;
 }
 
-.balance-card__hold-area {
-  margin-top: 18px;
-}
-
-.balance-card__hold-area.is-holdable {
-  cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  border-radius: 14px;
-}
-
-.balance-card__hold-area.is-holdable:focus-visible {
-  outline: 2px solid var(--mm-primary);
-  outline-offset: 6px;
-}
-
-.balance-card__amount-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 10px;
-}
-
 .balance-card__amount {
-  margin: 0;
+  margin: 18px 0 0;
   font-size: clamp(2rem, 6.5vw, 2.8rem);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
@@ -193,55 +156,6 @@
 }
 
 .balance-card__amount.is-negative {
-  color: var(--mm-expense);
-}
-
-.balance-card__hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border: 1px solid var(--mm-border-ink);
-  border-radius: 999px;
-  background: var(--mm-surface-subtle);
-  color: var(--mm-muted);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-.balance-card__breakdown {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px dashed var(--mm-border-ink);
-}
-
-.balance-card__breakdown-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid var(--mm-border);
-  border-radius: 999px;
-  background: var(--mm-surface);
-  font-size: 0.74rem;
-}
-
-.balance-card__breakdown-name {
-  color: var(--mm-muted);
-  font-weight: 500;
-}
-
-.balance-card__breakdown-amount {
-  color: var(--mm-ink);
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-
-.balance-card__breakdown-amount.is-negative {
   color: var(--mm-expense);
 }
 

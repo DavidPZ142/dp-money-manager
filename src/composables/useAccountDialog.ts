@@ -3,6 +3,7 @@ import { ref } from 'vue'
 export type AccountDialogMode = 'create' | 'edit'
 
 const isAccountDialogOpen = ref(false)
+const isAccountManagerOpen = ref(false)
 const accountDialogMode = ref<AccountDialogMode>('create')
 const accountDialogTargetId = ref<number | null>(null)
 
@@ -23,12 +24,23 @@ export function useAccountDialog() {
     isAccountDialogOpen.value = false
   }
 
+  function openAccountManager() {
+    isAccountManagerOpen.value = true
+  }
+
+  function closeAccountManager() {
+    isAccountManagerOpen.value = false
+  }
+
   return {
     isAccountDialogOpen,
+    isAccountManagerOpen,
     accountDialogMode,
     accountDialogTargetId,
     openCreateAccount,
     openEditAccount,
-    closeAccountDialog
+    closeAccountDialog,
+    openAccountManager,
+    closeAccountManager
   }
 }

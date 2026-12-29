@@ -11,20 +11,25 @@ import {
 const isTransactionDialogOpen = ref(false)
 const editingTransactionId = ref<number | null>(null)
 
+const {
+  accounts,
+  currentAccountId,
+  addTransactionToAccount,
+  updateTransaction,
+  selectAccount,
+  getAccountById,
+  getCategoriesByType,
+  getCategoryById
+} = useMoneyManager()
+
 const draft = reactive({
   type: 'income' as TransactionType,
   title: '',
   amount: '',
   categoryId: null as number | null,
+  accountId: currentAccountId.value,
   date: todayISO()
 })
-
-const {
-  addTransaction,
-  updateTransaction,
-  getCategoriesByType,
-  getCategoryById
-} = useMoneyManager()
 
 const isEditing = computed(() => editingTransactionId.value !== null)
 
@@ -64,9 +69,12 @@ const isDraftValid = computed(() => {
     Number.isFinite(parsedAmount.value) &&
     parsedAmount.value > 0 &&
     draft.categoryId !== null &&
+    accounts.value.some(account => account.id === draft.accountId) &&
     draft.date.length > 0
   )
 })
+
+const selectedAccount = computed(() => getAccountById(draft.accountId))
 
 const categoryOptions = computed(() => {
   return getCategoriesByType(draft.type)
@@ -90,8 +98,21 @@ function resetDraftFields() {
   draft.title = ''
   draft.amount = ''
   draft.date = todayISO()
+  draft.accountId = currentAccountId.value
   syncCategoryForType()
 }
+
+watch(currentAccountId, nextAccountId => {
+  if (!isTransactionDialogOpen.value) {
+    draft.accountId = nextAccountId
+  }
+})
+
+watch(accounts, list => {
+  if (!list.some(account => account.id === draft.accountId)) {
+    draft.accountId = currentAccountId.value
+  }
+})
 
 watch(() => draft.type, syncCategoryForType, { immediate: true })
 
@@ -110,6 +131,7 @@ function openTransactionDialog(type?: TransactionType) {
   if (type) {
     draft.type = type
   }
+  draft.accountId = currentAccountId.value
   syncCategoryForType()
   isTransactionDialogOpen.value = true
 }
@@ -121,6 +143,7 @@ function openEditTransaction(transaction: Transaction) {
   draft.amount = formatAmountInput(String(transaction.amount))
   draft.date = epochToISO(transaction.date)
   draft.categoryId = transaction.categoryId
+  draft.accountId = currentAccountId.value
   syncCategoryForType()
   isTransactionDialogOpen.value = true
 }
@@ -129,6 +152,7 @@ function openEditTransaction(transaction: Transaction) {
 function submitTransaction() {
   const dateEpoch = isoToEpoch(draft.date)
   const categoryId = draft.categoryId
+  const targetAccountId = draft.accountId
 
   if (!isDraftValid.value || dateEpoch === null || categoryId === null) {
     return null
@@ -144,10 +168,14 @@ function submitTransaction() {
 
   const saved =
     editingTransactionId.value !== null
-      ? updateTransaction(editingTransactionId.value, payload)
-      : addTransaction(payload)
+      ? updateTransaction(editingTransactionId.value, payload, targetAccountId)
+      : addTransactionToAccount(targetAccountId, payload)
 
   if (!saved) return null
+
+  if (targetAccountId !== currentAccountId.value) {
+    selectAccount(targetAccountId)
+  }
 
   editingTransactionId.value = null
   resetDraftFields()
@@ -170,6 +198,7 @@ export function useTransactionDialog() {
     isDraftValid,
     categoryOptions,
     selectedCategory,
+    selectedAccount,
     setAmount,
     openTransactionDialog,
     openEditTransaction,

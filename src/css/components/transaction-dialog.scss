@@ -96,6 +96,17 @@
   padding-right: 8px;
 }
 
+.account-option__balance {
+  color: var(--mm-muted);
+  font-family: var(--mm-font-mono);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.account-option__balance.is-negative {
+  color: var(--mm-expense);
+}
+
 .submit-btn {
   height: 46px;
   border-radius: 14px;
