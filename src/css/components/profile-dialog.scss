@@ -362,9 +362,18 @@
   background: var(--mm-primary-soft);
 }
 
+.backup-action--full {
+  grid-column: 1 / -1;
+}
+
 .backup-action__icon--import {
   color: var(--mm-ink);
   background: var(--mm-preview-bg);
+}
+
+.backup-action__icon--share {
+  color: var(--mm-primary);
+  background: var(--mm-primary-soft);
 }
 
 .backup-action__content {

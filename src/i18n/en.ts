@@ -313,11 +313,16 @@ export const en = {
     downloadsAs: 'Downloads as',
     emptyRange: 'No transactions in this range for the selected scope.',
     exportFailed: 'Export failed',
-    exportAction: 'Export {format}'
+    exportAction: 'Export {format}',
+    shareAction: 'Share',
+    shareAria: 'Share or save {format} to Google Drive or another app',
+    shareTooltip: 'Save to Google Drive or share via another app',
+    shareChooserTitle: 'Save or share {filename}'
   },
   exportErrors: {
     unknown: 'Unknown error',
     nativeSaveFailed: 'Native Downloads save failed: {reason}',
+    nativeShareFailed: 'Native share sheet failed: {reason}',
     pluginUnavailable:
       'The native ExportSaver plugin is not available in this build.',
     shareFailed: 'System share sheet failed: {reason}',
@@ -351,6 +356,8 @@ export const en = {
     backupTitle: 'Data & backup',
     exportBackupTitle: 'Export data',
     exportBackupCopy: 'Download full JSON backup.',
+    shareBackupTitle: 'Share / Save to Drive',
+    shareBackupCopy: 'Send full JSON backup to Google Drive or another app.',
     importBackupTitle: 'Import data',
     restoreFromBackupTitle: 'Restore from backup',
     importBackupCopy: 'Load a saved backup file.',
@@ -365,7 +372,9 @@ export const en = {
       'This will replace all current local data on this device.',
     confirmRestoreAction: 'Restore backup',
     backupSaved: 'Backup saved as {filename}.',
+    backupShared: 'Backup ready to share as {filename}.',
     backupExportError: 'Could not export backup.',
+    backupShareError: 'Could not share backup.',
     backupReadError: 'Could not read the selected file.',
     backupRestored: 'Backup restored successfully.',
     getStarted: 'Get started'

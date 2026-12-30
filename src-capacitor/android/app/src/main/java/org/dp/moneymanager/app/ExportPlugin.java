@@ -35,6 +35,8 @@ public class ExportPlugin extends Plugin {
         String mimeType = call.getString("mimeType", "application/octet-stream");
         String base64 = call.getString("base64");
 
+        String chooserTitle = call.getString("chooserTitle");
+
         if (rawFilename == null || rawFilename.isEmpty() || base64 == null) {
             call.reject("Missing export data", "INVALID_ARGUMENT");
             return;
@@ -66,7 +68,7 @@ public class ExportPlugin extends Plugin {
                         ).show()
                     );
                 } else {
-                    shareFromCache(filename, mimeType, bytes);
+                    shareFromCache(filename, mimeType, bytes, chooserTitle);
                 }
 
                 JSObject result = new JSObject();
@@ -76,6 +78,54 @@ public class ExportPlugin extends Plugin {
                 call.reject(
                     "Unable to save export: " + errorDetail(error),
                     "SAVE_FAILED",
+                    error
+                );
+            }
+        });
+    }
+
+    /**
+     * Always opens the system share sheet with a FileProvider URI so the user
+     * can save the file to Google Drive or send it to another app, leaving the
+     * default Downloads save() behavior intact.
+     */
+    @PluginMethod
+    public void share(PluginCall call) {
+        String rawFilename = call.getString("filename");
+        String mimeType = call.getString("mimeType", "application/octet-stream");
+        String base64 = call.getString("base64");
+        String chooserTitle = call.getString("chooserTitle");
+
+        if (rawFilename == null || rawFilename.isEmpty() || base64 == null) {
+            call.reject("Missing export data", "INVALID_ARGUMENT");
+            return;
+        }
+
+        String filename = rawFilename.replaceAll("[\\\\/]", "_");
+        byte[] bytes;
+
+        try {
+            bytes = Base64.decode(base64, Base64.DEFAULT);
+        } catch (IllegalArgumentException error) {
+            call.reject(
+                "Invalid export data: " + errorDetail(error),
+                "INVALID_ARGUMENT",
+                error
+            );
+            return;
+        }
+
+        getBridge().execute(() -> {
+            try {
+                shareFromCache(filename, mimeType, bytes, chooserTitle);
+
+                JSObject result = new JSObject();
+                result.put("filename", filename);
+                call.resolve(result);
+            } catch (IOException error) {
+                call.reject(
+                    "Unable to share export: " + errorDetail(error),
+                    "SHARE_FAILED",
                     error
                 );
             }
@@ -131,7 +181,8 @@ public class ExportPlugin extends Plugin {
     private void shareFromCache(
         String filename,
         String mimeType,
-        byte[] bytes
+        byte[] bytes,
+        String chooserTitle
     ) throws IOException {
         File directory = new File(getContext().getCacheDir(), "exports");
 
@@ -152,15 +203,18 @@ public class ExportPlugin extends Plugin {
             file
         );
 
+        String title =
+            chooserTitle != null && !chooserTitle.isEmpty()
+                ? chooserTitle
+                : "Export " + filename;
+
         getActivity().runOnUiThread(() -> {
             Intent intent = new Intent(Intent.ACTION_SEND);
             intent.setType(mimeType);
             intent.putExtra(Intent.EXTRA_STREAM, uri);
+            intent.putExtra(Intent.EXTRA_TITLE, filename);
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            Intent chooser = Intent.createChooser(
-                intent,
-                "Export " + filename
-            );
+            Intent chooser = Intent.createChooser(intent, title);
             chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             getActivity().startActivity(chooser);
         });

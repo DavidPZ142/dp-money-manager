@@ -318,11 +318,16 @@ export const es: Messages = {
     emptyRange:
       'No hay transacciones en este rango para el alcance seleccionado.',
     exportFailed: 'Error al exportar',
-    exportAction: 'Exportar {format}'
+    exportAction: 'Exportar {format}',
+    shareAction: 'Compartir',
+    shareAria: 'Compartir o guardar {format} en Google Drive u otra app',
+    shareTooltip: 'Guardar en Google Drive o compartir con otra app',
+    shareChooserTitle: 'Guardar o compartir {filename}'
   },
   exportErrors: {
     unknown: 'Error desconocido',
     nativeSaveFailed: 'Error al guardar en Descargas nativas: {reason}',
+    nativeShareFailed: 'Error al abrir el menú nativo de compartir: {reason}',
     pluginUnavailable:
       'El plugin nativo ExportSaver no está disponible en esta compilación.',
     shareFailed: 'Falló el menú de compartir del sistema: {reason}',
@@ -357,6 +362,8 @@ export const es: Messages = {
     backupTitle: 'Datos y respaldo',
     exportBackupTitle: 'Exportar datos',
     exportBackupCopy: 'Descargar respaldo completo en JSON.',
+    shareBackupTitle: 'Compartir / Guardar en Drive',
+    shareBackupCopy: 'Enviar respaldo JSON completo a Google Drive u otra app.',
     importBackupTitle: 'Importar datos',
     restoreFromBackupTitle: 'Restaurar respaldo',
     importBackupCopy: 'Cargar un archivo de respaldo.',
@@ -372,7 +379,9 @@ export const es: Messages = {
       'Esto reemplazará todos los datos locales actuales en este dispositivo.',
     confirmRestoreAction: 'Restaurar respaldo',
     backupSaved: 'Respaldo guardado como {filename}.',
+    backupShared: 'Respaldo listo para compartir como {filename}.',
     backupExportError: 'No se pudo exportar el respaldo.',
+    backupShareError: 'No se pudo compartir el respaldo.',
     backupReadError: 'No se pudo leer el archivo seleccionado.',
     backupRestored: 'Respaldo restaurado correctamente.',
     getStarted: 'Comenzar'

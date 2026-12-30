@@ -203,11 +203,14 @@
               v-if="!isOnboarding"
               type="button"
               class="backup-action"
-              :disabled="isExportingBackup"
+              :disabled="isBackupBusy"
               @click="handleExportBackup"
             >
               <span class="backup-action__icon" aria-hidden="true">
-                <q-spinner-dots v-if="isExportingBackup" size="18px" />
+                <q-spinner-dots
+                  v-if="activeBackupAction === 'download'"
+                  size="18px"
+                />
                 <q-icon v-else name="file_download" size="18px" />
               </span>
               <span class="backup-action__content">
@@ -223,6 +226,7 @@
             <button
               type="button"
               class="backup-action"
+              :disabled="isBackupBusy"
               @click="triggerImportPicker"
             >
               <span
@@ -241,6 +245,33 @@
                 </span>
                 <span class="backup-action__copy">
                   {{ t('profileDialog.importBackupCopy') }}
+                </span>
+              </span>
+            </button>
+
+            <button
+              v-if="!isOnboarding && canShareBackup"
+              type="button"
+              class="backup-action backup-action--full"
+              :disabled="isBackupBusy"
+              @click="handleShareBackup"
+            >
+              <span
+                class="backup-action__icon backup-action__icon--share"
+                aria-hidden="true"
+              >
+                <q-spinner-dots
+                  v-if="activeBackupAction === 'share'"
+                  size="18px"
+                />
+                <q-icon v-else name="share" size="18px" />
+              </span>
+              <span class="backup-action__content">
+                <span class="backup-action__title">
+                  {{ t('profileDialog.shareBackupTitle') }}
+                </span>
+                <span class="backup-action__copy">
+                  {{ t('profileDialog.shareBackupCopy') }}
                 </span>
               </span>
             </button>
@@ -400,7 +431,7 @@ import {
   parseBackupJson,
   serializeBackup
 } from '@/utils/backup'
-import { downloadExport } from '@/utils/export'
+import { canShareExport, downloadExport, shareExport } from '@/utils/export'
 
 interface PendingImport {
   backup: MoneyManagerBackup
@@ -454,7 +485,9 @@ const nameDraft = ref('')
 const iconDraft = ref(DEFAULT_PROFILE_ICON)
 const showCentsDraft = ref(false)
 const showSplashIntroDraft = ref(true)
-const isExportingBackup = ref(false)
+const activeBackupAction = ref<'download' | 'share' | null>(null)
+const isBackupBusy = computed(() => activeBackupAction.value !== null)
+const canShareBackup = computed(() => canShareExport('json'))
 const pendingImport = ref<PendingImport | null>(null)
 const backupFeedback = ref<BackupFeedback | null>(null)
 
@@ -556,36 +589,41 @@ function saveProfile() {
   closeProfileDialog()
 }
 
+function buildCurrentBackup() {
+  const serializedTransactions: Record<
+    string,
+    (typeof transactionsByAccount.value)[number]
+  > = {}
+  for (const [accountId, list] of Object.entries(transactionsByAccount.value)) {
+    serializedTransactions[accountId] = list
+  }
+
+  const payload = createBackupPayload({
+    profile: { ...profile.value },
+    activeView: activeView.value,
+    accounts: accounts.value,
+    currentAccountId: currentAccountId.value,
+    categories: categories.value,
+    transactionsByAccount: serializedTransactions,
+    recurringTransactions: recurringTransactions.value
+  })
+
+  return {
+    filename: buildBackupFilename(),
+    serialized: serializeBackup(payload)
+  }
+}
+
 async function handleExportBackup() {
-  if (isExportingBackup.value) return
+  if (isBackupBusy.value) return
 
   backupFeedback.value = null
   pendingImport.value = null
-  isExportingBackup.value = true
+  activeBackupAction.value = 'download'
 
   try {
-    const serializedTransactions: Record<
-      string,
-      (typeof transactionsByAccount.value)[number]
-    > = {}
-    for (const [accountId, list] of Object.entries(
-      transactionsByAccount.value
-    )) {
-      serializedTransactions[accountId] = list
-    }
-
-    const payload = createBackupPayload({
-      profile: { ...profile.value },
-      activeView: activeView.value,
-      accounts: accounts.value,
-      currentAccountId: currentAccountId.value,
-      categories: categories.value,
-      transactionsByAccount: serializedTransactions,
-      recurringTransactions: recurringTransactions.value
-    })
-
-    const filename = buildBackupFilename()
-    await downloadExport(serializeBackup(payload), filename, 'json')
+    const { filename, serialized } = buildCurrentBackup()
+    await downloadExport(serialized, filename, 'json')
     backupFeedback.value = {
       type: 'success',
       message: t('profileDialog.backupSaved', { filename })
@@ -599,7 +637,36 @@ async function handleExportBackup() {
           : t('profileDialog.backupExportError')
     }
   } finally {
-    isExportingBackup.value = false
+    activeBackupAction.value = null
+  }
+}
+
+async function handleShareBackup() {
+  if (isBackupBusy.value || !canShareBackup.value) return
+
+  backupFeedback.value = null
+  pendingImport.value = null
+  activeBackupAction.value = 'share'
+
+  try {
+    const { filename, serialized } = buildCurrentBackup()
+    const result = await shareExport(serialized, filename, 'json')
+    if (result === 'shared') {
+      backupFeedback.value = {
+        type: 'success',
+        message: t('profileDialog.backupShared', { filename })
+      }
+    }
+  } catch (error) {
+    backupFeedback.value = {
+      type: 'error',
+      message:
+        error instanceof Error
+          ? error.message
+          : t('profileDialog.backupShareError')
+    }
+  } finally {
+    activeBackupAction.value = null
   }
 }
 

@@ -238,6 +238,16 @@ Implemented and working:
   downloading fails, the dialog stays open and shows an `Export failed` notice
   with the specific reason(s) from each attempted method; the action shows a
   loading state while the export runs.
+- **Share / Save to Drive** (`canShareExport()` and `shareExport()` in
+  `src/utils/export.ts`, backed by `ExportPlugin.share()` on Android using
+  `FileProvider` + `Intent.ACTION_SEND` with `EXTRA_TITLE` and optional
+  localized `chooserTitle`, and Web Share API on supported browsers): available
+  as a secondary `Share` button in `ExportDialog` and a full-width
+  `Share / Save to Drive` action in `ProfileDialog` (`Data & backup`). The
+  default `Export` / `Export data` download and the silent daily auto-backup
+  (`00:00`) stay unchanged (`ExportPlugin.save()` -> `Downloads/` on Android
+  10+, browser Blob download on Web). On browsers that do not support sharing
+  files, the share buttons are hidden automatically.
 - Export files: CSV columns `account,title,amount,type,category,date` (UTF-8
   BOM, CRLF, RFC 4180 quoting, chronological ascending), or a flat JSON array of
   `{ account, title, amount, type, category, date }` objects. `date` is

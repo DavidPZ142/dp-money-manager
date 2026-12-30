@@ -275,12 +275,26 @@
       <q-card-actions align="right" class="export-dialog__actions">
         <q-btn flat no-caps :label="t('common.cancel')" v-close-popup />
         <q-btn
+          v-if="canShare"
+          outline
+          no-caps
+          color="primary"
+          icon="share"
+          :label="t('exportDialog.shareAction')"
+          :aria-label="shareAriaLabel"
+          :loading="activeAction === 'share'"
+          :disable="!canExport || isExporting"
+          @click="handleShare"
+        >
+          <q-tooltip>{{ t('exportDialog.shareTooltip') }}</q-tooltip>
+        </q-btn>
+        <q-btn
           unelevated
           no-caps
           color="primary"
           icon="file_download"
           :label="exportLabel"
-          :loading="isExporting"
+          :loading="activeAction === 'download'"
           :disable="!canExport || isExporting"
           @click="handleExport"
         />
@@ -299,9 +313,11 @@ import { useUserProfile } from '@/composables/useUserProfile'
 import type { ExportFormat, ExportPreset, ExportScope } from '@/types/export'
 import {
   buildExportFilename,
+  canShareExport,
   collectExportRows,
   collectScopeTransactions,
   downloadExport,
+  shareExport,
   toCsv,
   toJson
 } from '@/utils/export'
@@ -367,7 +383,8 @@ const scope = ref<ExportScope>('account')
 const activePreset = ref<ExportPreset | 'custom'>('this-month')
 const fromISO = ref(initialRange.start)
 const toISO = ref(initialRange.end)
-const isExporting = ref(false)
+const activeAction = ref<'download' | 'share' | null>(null)
+const isExporting = computed(() => activeAction.value !== null)
 const errorMessage = ref('')
 
 const rows = computed(() => {
@@ -438,10 +455,19 @@ const filename = computed(() => {
 })
 
 const canExport = computed(() => rows.value.length > 0)
+const canShare = computed(() => canShareExport(format.value))
+
+const formatLabel = computed(() => (format.value === 'csv' ? 'CSV' : 'JSON'))
 
 const exportLabel = computed(() => {
   return t('exportDialog.exportAction', {
-    format: format.value === 'csv' ? 'CSV' : 'JSON'
+    format: formatLabel.value
+  })
+})
+
+const shareAriaLabel = computed(() => {
+  return t('exportDialog.shareAria', {
+    format: formatLabel.value
   })
 })
 
@@ -519,30 +545,53 @@ function selectScope(value: ExportScope) {
   if (activePreset.value === 'all-time') applyPreset('all-time')
 }
 
+function buildExportContent() {
+  return format.value === 'csv'
+    ? toCsv(rows.value, showCents.value)
+    : toJson(rows.value)
+}
+
 async function handleExport() {
   if (!canExport.value || isExporting.value) return
 
-  const content =
-    format.value === 'csv'
-      ? toCsv(rows.value, showCents.value)
-      : toJson(rows.value)
-
   errorMessage.value = ''
-  isExporting.value = true
+  activeAction.value = 'download'
 
   try {
-    await downloadExport(content, filename.value, format.value)
+    await downloadExport(buildExportContent(), filename.value, format.value)
     closeExportDialog()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
   } finally {
-    isExporting.value = false
+    activeAction.value = null
+  }
+}
+
+async function handleShare() {
+  if (!canExport.value || !canShare.value || isExporting.value) return
+
+  errorMessage.value = ''
+  activeAction.value = 'share'
+
+  try {
+    const result = await shareExport(
+      buildExportContent(),
+      filename.value,
+      format.value
+    )
+    if (result === 'shared') {
+      closeExportDialog()
+    }
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : String(error)
+  } finally {
+    activeAction.value = null
   }
 }
 
 watch(isExportDialogOpen, isOpen => {
   errorMessage.value = ''
-  isExporting.value = false
+  activeAction.value = null
   if (!isOpen) return
 
   scope.value = 'account'

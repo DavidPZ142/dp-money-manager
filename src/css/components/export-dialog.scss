@@ -309,6 +309,8 @@
 
 .export-dialog__actions {
   flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 8px;
   padding: 0 16px 16px;
 }
 

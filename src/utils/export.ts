@@ -169,8 +169,17 @@ interface ExportSaverPlugin {
     filename: string
     mimeType: string
     base64: string
+    chooserTitle?: string
+  }): Promise<unknown>
+  share?(options: {
+    filename: string
+    mimeType: string
+    base64: string
+    chooserTitle?: string
   }): Promise<unknown>
 }
+
+export type ShareExportResult = 'shared' | 'cancelled'
 
 interface CapacitorGlobal {
   isNativePlatform?: () => boolean
@@ -231,6 +240,162 @@ function isAbortError(error: unknown) {
     error !== null &&
     'name' in error &&
     (error as { name?: unknown }).name === 'AbortError'
+  )
+}
+
+function getCapacitor() {
+  if (typeof window === 'undefined') return undefined
+  return (window as Window & { Capacitor?: CapacitorGlobal }).Capacitor
+}
+
+function buildShareFile(content: string, filename: string, mime: string) {
+  const mimeBase = mime.split(';')[0]
+  const withCharset = new File([content], filename, { type: mime })
+
+  try {
+    if (
+      typeof navigator.canShare === 'function' &&
+      navigator.canShare({ files: [withCharset] })
+    ) {
+      return withCharset
+    }
+  } catch {
+    // Fall through and test the bare MIME type.
+  }
+
+  return new File([content], filename, { type: mimeBase })
+}
+
+/**
+ * Returns true when the current platform can open a native or browser share
+ * sheet for the given export format (e.g. to save into Google Drive).
+ */
+export function canShareExport(format: ExportFormat = 'csv') {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') {
+    return false
+  }
+
+  const capacitor = getCapacitor()
+  if (capacitor?.isNativePlatform?.() === true) {
+    if (typeof capacitor.Plugins?.ExportSaver?.share === 'function') {
+      return true
+    }
+  }
+
+  if (
+    typeof navigator.share !== 'function' ||
+    typeof navigator.canShare !== 'function'
+  ) {
+    return false
+  }
+
+  const mime = MIME_TYPES[format]
+  const probeName = `probe.${format}`
+  const mimeBase = mime.split(';')[0]
+
+  try {
+    return (
+      navigator.canShare({
+        files: [new File([''], probeName, { type: mime })]
+      }) ||
+      navigator.canShare({
+        files: [new File([''], probeName, { type: mimeBase })]
+      })
+    )
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Opens the native Android share sheet (via ExportSaver.share) or the browser
+ * Web Share sheet so the user can save the file into Google Drive or another
+ * app. Leaves downloadExport() and silent auto-backup untouched.
+ */
+export async function shareExport(
+  content: string,
+  filename: string,
+  format: ExportFormat
+): Promise<ShareExportResult> {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') {
+    return 'cancelled'
+  }
+
+  const mime = MIME_TYPES[format]
+  const mimeBase = mime.split(';')[0]
+  const errors = exportErrors()
+  const chooserTitle = interpolate(
+    MESSAGES[language.value].exportDialog.shareChooserTitle,
+    { filename }
+  )
+  const capacitor = getCapacitor()
+  const isNative = capacitor?.isNativePlatform?.() === true
+  const failures: string[] = []
+
+  if (isNative) {
+    const sharePlugin = capacitor?.Plugins?.ExportSaver?.share
+
+    if (typeof sharePlugin === 'function') {
+      try {
+        await sharePlugin({
+          filename,
+          mimeType: mimeBase,
+          base64: encodeBase64(content),
+          chooserTitle
+        })
+        return 'shared'
+      } catch (error) {
+        failures.push(
+          interpolate(errors.nativeShareFailed, {
+            reason: describeError(error)
+          })
+        )
+      }
+    } else {
+      failures.push(errors.pluginUnavailable)
+    }
+  }
+
+  if (
+    typeof navigator.share === 'function' &&
+    typeof navigator.canShare === 'function'
+  ) {
+    try {
+      const file = buildShareFile(content, filename, mime)
+
+      if (navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: filename })
+          return 'shared'
+        } catch (error) {
+          if (isAbortError(error)) return 'cancelled'
+          failures.push(
+            interpolate(errors.shareFailed, {
+              reason: describeError(error)
+            })
+          )
+        }
+      } else {
+        failures.push(errors.shareNotAccepted)
+      }
+    } catch (error) {
+      failures.push(
+        interpolate(errors.sharePrepareFailed, {
+          reason: describeError(error)
+        })
+      )
+    }
+  } else {
+    failures.push(errors.shareUnavailable)
+  }
+
+  const platform = isNative ? capacitor?.getPlatform?.() || 'native' : 'web'
+  throw new Error(
+    interpolate(errors.exportFailedOnPlatform, {
+      filename,
+      platform,
+      details: failures.join(' ')
+    })
   )
 }
 
